@@ -160,7 +160,7 @@ void glazing(vec2 t,vec3 n,vec3 view,int m,inout vec3 albedo,inout float alpha,
           alpha=mix(alpha,.816,max(hi,lo));metal=.13;rough=.491;
        }
        // The two push-direction labels follow the leaf as it opens.
-       float flip=sign(lineEnvironment.z);
+       float flip=dot(pWorld-eye,across)<0.?-1.:1.;
        float panelU=flip<0.?1.-t.x:t.x;
        vec2 uv=vec2((.754-panelU)/.508,(h-2.169)/.121);
        if(min(uv.x,uv.y)>.0&&max(uv.x,uv.y)<1.){

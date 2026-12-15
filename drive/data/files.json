@@ -27,6 +27,12 @@
   "map7.webp",
   "music.json",
   "network.json",
+  "pa139.mp3",
+  "pa140.mp3",
+  "pa141.mp3",
+  "pa142.mp3",
+  "pa143.mp3",
+  "pa144.mp3",
   "pa201.mp3",
   "pa202.mp3",
   "pa203.mp3",
@@ -81,7 +87,10 @@
   "pa242.mp3",
   "pa243.mp3",
   "paclose.mp3",
+  "paoneclose.mp3",
   "park.webp",
+  "pawest139.mp3",
+  "pawest144.mp3",
   "sky.jpg",
   "sleeve01.webp",
   "sleeve02.webp",
@@ -105,5 +114,6 @@
   "song10.mp3",
   "streets.json",
   "train.bin",
-  "waves.bin"
+  "waves.bin",
+  "west.json"
 ]

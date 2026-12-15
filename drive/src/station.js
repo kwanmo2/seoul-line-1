@@ -4,7 +4,7 @@ import {canopyFor,roofStrips,truss,windows,pillar,backGates,rearWall,stair,islan
 import {openAir,doorSide,carCount} from './services.js';
 import {doorCentre,screenLeaf} from './consist.js';
 const iron=0x646867,steel=0xb6b7b3,cream=0xe8e6dc,white=0xffffff,black=0x20272a;
-const line=0x00875a;
+const lineColor=r=>r.a.data.line===1?0x21428b:0x00875a;
 const bayOffset=1.622,bayPitch=8.336,signOffset=.76;
 const stationAt=(r,id)=>r.a.data.stations[id];
 const profile=(r,id)=>styleFor(stationAt(r,id));
@@ -49,7 +49,7 @@ export function crosshead(r,s,id,entrance){
     }else{
       r.box(s,6.614*side,2.62,7.435,6.24,.583,wall,style.tiles,o);
       r.box(s,side*6.66,4.939,7.38,1.43,.618,accent,M.rib,o);
-      r.box(s,side*6.693,2.517,7.41,.13,.597,line,M.paint,o);
+      r.box(s,side*6.693,2.517,7.41,.13,.597,lineColor(r),M.paint,o);
       r.box(s,2.669*side,3.15,.523,6.257,.682,0x998f81,1,o);
       if(entrance){
         r.face(s-.361,2.665*side,2.29,.399,2.68,white,M.sign,r.tiles.fence,o);
@@ -158,7 +158,7 @@ export function fascia(r,s,e,lo,side,id,o=side<0?1:0){
     // Leave out the inward face of the aluminium casing. The three
     // adjacent quads below provide its entire visible front.
     r.slab(l,h,side*1.838,3.638,.187,.688,housing,M.fascia,o,1,side<0?13:7);
-    r.wall(l,h,x,3.294,3.352,line,M.paint,o);
+    r.wall(l,h,x,3.294,3.352,lineColor(r),M.paint,o);
     r.wall(l,h,x,3.352,3.41,housing,M.fascia,o);
     if(l>=a&&h<=b){
        r.wall(l,h,x,3.41,3.982,white,M.display,o,1,[u(l),tile[1],u(h),tile[3]])
@@ -343,7 +343,7 @@ function platformScreen(r,lo,hi,side,id,detail,belongs){
 // share the central floor, ceiling and furnishings, but have their own doors.
 function island(r,lo,hi,lower,upper,id,detail,belongs){
  const style=profile(r,id);
- const junction=style.form==='junction',twin=style.form==='twin';
+ const junction=style.form==='junction',twin=openAir(stationAt(r,id));
  const [accent,wall,roof,bulb]=style.colors;
  for(const end of [lo,hi]){
     if(!belongs(end))continue;
@@ -385,7 +385,7 @@ function island(r,lo,hi,lower,upper,id,detail,belongs){
           r.box(s,q(-2.646),3.513,.17,6.662,.192,0x387366,M.galvanized,o);
        }else{
           r.wall(s,e,q(-3.245),-.653,5.901,wall,style.tiles,o);
-          r.slab(s,e,q(-3.188),2.419,.121,.15,line,M.paint,o);
+          r.slab(s,e,q(-3.188),2.419,.121,.15,lineColor(r),M.paint,o);
           r.slab(s,e,q(-3.103),3.792,.284,.672,accent,M.rib,o);
           r.slab(s,e,q(-3.001),3.439,.239,.062,bulb,M.diffuser,o);
           r.slab(s,e,q(-2.736),.114,1.009,1.362,0x897f71,M.tunnel,o);
@@ -455,12 +455,39 @@ function island(r,lo,hi,lower,upper,id,detail,belongs){
  }
  for(const side of [-1,1])platformScreen(r,lo,hi,side,id,detail,belongs)
 }
+// Enclosed pedestrian spans and the upper storeys of the larger stations.
+// Built once per section, above the catenary and platform canopies.
+function concourse(r,stop,belongs,id){
+ const [offset,width,depth,floors]={
+    144:[-61,45,16,1],143:[-126,53,27,1],
+    141:[-41,108,23,1],140:[-95,104,47,2],139:[-52,141,74,4]
+ }[stop.id];
+ const s=stop.s+offset;
+ if(!belongs(s))return;
+ const center=width>80?width*.22:0;
+ const box=(x,h,w,y,z,color,m=M.concrete)=>r.box(s,center+x,h,w,y,z,color,m);
+ box(0,10.45,width,1.15,depth,0x948d84);
+ for(const side of [-1,1]){
+    box(side*(width/2-3),4.45,2.6,11,depth*.6,0xaaa79d);
+    box(side*(width/2-3),9.43,6,1.1,depth*.8,0xaba99e)
+ }
+ for(let j=0;j<floors;j++){
+    const h=11+j*4;
+    box(0,h+1.7,width,3.4,depth,0x456277,M.glass);
+    box(0,h+3.55,width+.6,.9,depth+.6,0xd1d1ca,M.brushed);
+    for(let x=1-width/2;x<width/2;x+=3.2)
+       box(x,h+1.7,.24,3.4,depth+.25,0xbac3cb,M.metal)
+ }
+ box(0,11+4*floors,width+1.6,.38,depth+1.6,0x284976,M.metal);
+ r.face(s-depth/2-.25,0,12.65,12,2.59,white,M.display,r.tiles['green'+id])
+}
 export function platform(r,from,to,lo,hi,id,detail){
  const [accent,wall,roof,bulb]=palette(r,id),ext=openAir(stationAt(r,id));
  const lower=Math.max(from,lo),upper=Math.min(to,hi);
  const belongs=s=>s>=from&&s<to;
  const stop=stationAt(r,id),edge=doorSide(stop),style=profile(r,id);
  const hub=style.form==='twin'||style.form==='junction';
+ if(r.a.data.line===1&&stop.id!==142)concourse(r,stop,belongs,id);
  const mark=Math.min(stop.s+4.15,hi-2.35);
  if(belongs(mark)){
     const height=halfScreen(r,id)?3.279:2.888;
@@ -470,6 +497,11 @@ export function platform(r,from,to,lo,hi,id,detail){
  }
  const single=stop.id===2344;
  if(belongs(hi-1.61)&&!(single&&stop.s>0))signal(r,hi+3.85,false);
+ if(stop.id===142){
+    platformScreen(r,lo,hi,1,id,detail,belongs);
+    for(let s=lower;s<upper;s+=4)fascia(r,s,Math.min(s+4,upper),lo,-1,id,0);
+    return
+ }
  if(edge<0)return island(r,lo,hi,lower,upper,id,detail,belongs);
  if(belongs(lo))crosshead(r,lo,id,true);
  if(belongs(hi))crosshead(r,hi,id,false);
@@ -535,7 +567,7 @@ export function platform(r,from,to,lo,hi,id,detail){
      r.slab(s,e,sign(1.778),1.185,.051,.016,0xb1b8b7,M.brushed,o);
      if(half){
         r.slab(s,e,sign(1.838),2.804,.187,.098,iron,M.fascia,o);
-        r.slab(s,e,sign(1.833),2.734,.202,.054,line,0,o)
+        r.slab(s,e,sign(1.833),2.734,.202,.054,lineColor(r),0,o)
      }else{
         fascia(r,s,e,lo,side,id);
         headBand(r,s,e,side,o,style,ext)

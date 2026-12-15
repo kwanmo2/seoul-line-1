@@ -3,6 +3,12 @@
 // Profile colours and fitting spacing are art direction, not surveyed values.
 import {M} from './mesh.js';
 const profiles={
+144:[0x375480,0xd8d5c6,0xb7bdbe,0xa5a39b,'brick','band','steel',0,'ridge','오류동의 박공지붕과 남색 띠'],
+143:[0x346a89,0xdddacb,0xc1cbd2,0xb1ada3,'panel','plain','steel',1,'shelter','개봉의 낮은 차양과 회청색 철골'],
+142:[0x4c7c93,0xc5d0d4,0xa0b1be,0x909da5,'panel','small','steel',1,'twin','구일 철교 위의 유리 난간과 아치'],
+141:[0x294975,0xbabfc4,0xa5a7aa,0x93979d,'flute','band','square',0,'lattice','구로의 격자 트러스와 금속 패널'],
+140:[0x315379,0xcccac1,0xb8c0c8,0x9e9c96,'square','check','square',0,'hall','신도림의 환승 통로와 넓은 지붕'],
+139:[0x283e68,0xd6d2cd,0xc4c1b7,0x97928a,'stone','plain','square',-1,'vault','영등포의 높은 아치와 석재 마감'],
 //    upper     wall     soffit    floor     tile      paving    pier      lamp     feature
 201:[0x924f3a,0xb1624a,0xc6c2b9,0x909191,'brick', 'band',  'brick',   0,'city',    '적갈색 타일 원기둥과 어두운 회색 바닥 띠'],
 202:[0x9b947e,0xcbbf9f,0xb8b3ac,0xc4ac92,'square','small', 'steel',  -1,'map',     '베이지색 격자 바닥과 스테인리스 안내 기둥'],
@@ -68,10 +74,10 @@ const materials=Object.fromEntries(Object.entries(profiles).map(([id,entry])=>{
 // furniture and self-designed prints are illustrative. Retain the family
 // of finishes, shape of the sign and amount of glazing in the references.
 const bays={
- label:[204,206,207,209,214,215,231,240,242,2111,2114,2341,2343],
- window:[210,212,213,232,233,237,2112],
- graphic:[202,221,223,225,235,236,238,2344],
- transfer:[203,205,208,216,218,220,222,226],
+ label:[144,204,206,207,209,214,215,231,240,242,2111,2114,2341,2343],
+ window:[142,143,210,212,213,232,233,237,2112],
+ graphic:[139,141,202,221,223,225,235,236,238,2344],
+ transfer:[140,203,205,208,216,218,220,222,226],
  cabinet:[217,227,2113],
  map:[224,2342]
 };

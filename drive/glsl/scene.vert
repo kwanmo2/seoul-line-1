@@ -12,7 +12,7 @@ uniform int mode;
 uniform vec3 eye,along,projectOrigin;
 uniform float sOrigin,doors,clockSec,gripSway;
 uniform vec4 body;
-uniform vec2 reaction;
+uniform vec2 reaction,walk;
 out vec3 nWorld,pWorld;
 out vec3 trackLocal,trackDir;
 out vec4 base;
@@ -79,6 +79,19 @@ void main(){
        vec3 q=position,n=(packedN.xyz-127.)/126.;
        q.xz=face*q.xz;n.xz=face*n.xz;
        q.y+=.0053*breath;
+       // The clay passengers face local +X. Split the stride across Z,
+       // rotate around the hips and lift only the foot on its forward swing.
+       if(dot(walk,walk)>.00001){
+          float leg=1.-smoothstep(.49,.84,position.y);
+          float signLeg=smoothstep(-.052,.052,position.z)*2.-1.;
+          float angle=signLeg*walk.x*.39*leg;
+          mat2 hip=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+          q.xy=hip*(q.xy-vec2(0.,.83))+vec2(0.,.83);
+          n.xy=hip*n.xy;
+          q.y+=.084*max(0.,walk.y*signLeg)*leg;
+          q.x+=.046*walk.y*smoothstep(.8,1.4,position.y);
+          q.z+=.031*walk.x*smoothstep(.43,1.24,position.y);
+       }
        q.x+=.0045*breath+.008*sin(t*.54)*smoothstep(.4,1.74,q.y);
        if(any(notEqual(reaction,vec2(0.)))){
           vec2 axis=normalize(vec2(dot(transform[0].xyz,along),dot(transform[2].xyz,along)));

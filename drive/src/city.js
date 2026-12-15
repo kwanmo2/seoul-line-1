@@ -147,6 +147,8 @@ function* cityBuildings(b,trim,geo){
  let budget=0;
  for(const entry of geo.buildings){
     let [type,levels,height,verts,alt,range]=entry;
+    // The detailed Solheim model replaces this footprint in the Line 1 district.
+    if(entry===geo.buildings[geo.hospitalIndex])continue;
     const anchor=specialBlock(geo,verts,height);
     if(anchor===175320352){type=2;levels=11;height=50.94}
     else if(anchor)continue;
@@ -551,7 +553,7 @@ export function metropolis(path,geo,trim=null,sites=null,clear=railwayClearance(
 
 // The larger runs use two supplementary urban areas. Projected survey data
 // stays in metres. Only street furniture and facade trim need a short LOD.
-function* yardScenery(b,lines,clear){
+function* yardScenery(b,lines,clear,west=false){
  let budget=0;
  // Short depot views across the branch use pooled low-detail static coaches.
  // The through trains have their own moving consist and stop logic.
@@ -588,8 +590,8 @@ function* yardScenery(b,lines,clear){
              block(d,0,4.092,18.913,2.743,.24,0xc4c6c6);
              for(let a of [-1,1]){
                 block(d+4.67*a,0,4.356,3.396,1.87,.339,0x94958f);
-                block(d,a*1.556,2.02,19.23,.04,.284,0x138057);
-                block(d,a*1.547,3.802,19.223,.029,.104,0x138057);
+                block(d,a*1.556,2.02,19.23,.04,.284,west?0x174c9b:0x138057);
+                block(d,a*1.547,3.802,19.223,.029,.104,west?0xd23847:0x138057);
                 for(let k=0;k<13;k++){
                    let x=d+(k-6)*1.413;
                    block(x,1.552*a,2.963,1.201,.042,1.028,0x30414a);
@@ -738,7 +740,7 @@ export function* prepareDistrict(g,geo,clear,canPlant=plantingClearance(clear,[]
  const tree=plant.bind(null,b,(p,r)=>canPlant(p,r)&&(p[1]<6||dry(p[0],-p[2])));
  let ready=false;
  try{
-    const parts=[districtGround(b,geo,tree,clear),skyline(b,geo),trails(b,geo),yardScenery(b,geo.yard,clear),
+    const parts=[districtGround(b,geo,tree,clear),skyline(b,geo),trails(b,geo),yardScenery(b,geo.yard,clear,!!geo.dome),
         mappedStreets(b,trim,geo.roads,tree,clear),cityBuildings(b,trim,geo)];
     for(const steps of parts){
        while(!steps.next().done){

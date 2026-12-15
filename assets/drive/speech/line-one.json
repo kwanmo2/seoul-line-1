@@ -1,0 +1,73 @@
+{
+  "model": "Supertonic 3",
+  "voice": {
+    "ko": "F1",
+    "en": "M1"
+  },
+  "aiGenerated": true,
+  "clips": {
+    "144": {
+      "ko": "이 열차는 영등포행, 일호선 열차입니다. 다음 역은 개봉역입니다.",
+      "en": "This train is bound for Yeongdeungpo.",
+      "cut": 4.862,
+      "seconds": 7.029,
+      "sha256": "5c6f0c74a7793a47b0e7ca324b15b2a4a6d291abff2ee72d1b3dabbd766f1e0c"
+    },
+    "143": {
+      "ko": "이번 역은 개봉, 개봉역입니다. 내리실 문은 오른쪽입니다.",
+      "en": "This stop is Gaebong. The doors are on your right.",
+      "cut": 4.124,
+      "seconds": 7.258,
+      "sha256": "439e914ff78a0a0d0ebbd45ef4766732d2fd002aca4b41cb0cdc500ddba05dac"
+    },
+    "142": {
+      "ko": "이번 역은 구일, 구일역입니다. 내리실 문은 왼쪽입니다.",
+      "en": "This stop is Guil. The doors are on your left.",
+      "cut": 4.008,
+      "seconds": 7.133,
+      "sha256": "bf6bcdba602214ad9a3d5c252d7d6ca93884562eecbcb75832dcc7c8963937b8"
+    },
+    "141": {
+      "ko": "이번 역은 구로, 구로역입니다. 내리실 문은 오른쪽입니다. 수원, 천안 방면으로 가실 고객께서는 이번 역에서 갈아타시기 바랍니다.",
+      "en": "This stop is Guro. The doors are on your right. You can transfer to trains for Suwon and Cheonan.",
+      "cut": 9.907,
+      "seconds": 15.829,
+      "sha256": "151f73c5e5886d51c1388199ab004f39eb37c0466ddefbdaabfeac7377679b4f"
+    },
+    "140": {
+      "ko": "이번 역은 신도림, 신도림역입니다. 내리실 문은 왼쪽입니다. 이호선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Sindorim. The doors are on your left. You can transfer to line two.",
+      "cut": 9.407,
+      "seconds": 14.63,
+      "sha256": "47ff27c992a4d59bfb41ed38cc339c3da3cb684ec175e910685d9f7dde556ced"
+    },
+    "139": {
+      "ko": "이번 역은 이 열차의 마지막 역인, 영등포, 영등포역입니다. 내리실 문은 왼쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다. 감사합니다.",
+      "en": "This stop is Yeongdeungpo, the last stop. Please take all your belongings with you.",
+      "cut": 10.903,
+      "seconds": 15.756,
+      "sha256": "e1f24cf8fe51023e091b6bc4aa2193b17f411cdca85808b8247b665b0ebc5073"
+    },
+    "oneclose": {
+      "ko": "출입문 닫습니다.",
+      "en": "",
+      "cut": null,
+      "seconds": 1.167,
+      "sha256": "7f81e9f991bf7f609f5f01f7b4723b6ed7f6e9af3b70434f068a8254224123f7"
+    },
+    "west139": {
+      "ko": "이 열차는 오류동행, 일호선 열차입니다. 다음 역은 신도림역입니다.",
+      "en": "This train is bound for Oryu-dong.",
+      "cut": 4.865,
+      "seconds": 7.071,
+      "sha256": "56b8793f8f94b02c24bda70f071061d82800b61e66c0cc3062f610af36b22567"
+    },
+    "west144": {
+      "ko": "이번 역은 이 열차의 마지막 역인, 오류동, 오류동역입니다. 내리실 문은 오른쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다. 감사합니다.",
+      "en": "This stop is Oryu-dong, the last stop. The doors are on your right. Please take all your belongings with you.",
+      "cut": 10.92,
+      "seconds": 17.59,
+      "sha256": "4e286cf29815d86b37f964be336d0ee34d5e1d04f70cabca827bf1a68b30308c"
+    }
+  }
+}

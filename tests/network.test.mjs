@@ -22,8 +22,8 @@ const stops=services.flatMap(r=>r.stations);
 test('51 unique station numbers, reciprocal mileage and distinct architectural profiles',()=>{
   const codes=new Set(stops.map(codeOf));
   assert.equal(codes.size,51);
-  assert.equal(interiorStyles.length,51);
-  assert.equal(new Set(interiorStyles.map(o=>o.note)).size,51);
+  assert.equal(interiorStyles.length,57);
+  assert.equal(new Set(interiorStyles.map(o=>o.note)).size,57);
   assert.deepEqual(services.map(r=>[r.cars,r.stations.at(-1).s]),[[10,48800],[10,48800],[4,5400],[4,5400],[6,6000],[6,6000]]);
   for(const r of services){
     const reverse=services[services.indexOf(r)^1].stations.toReversed();

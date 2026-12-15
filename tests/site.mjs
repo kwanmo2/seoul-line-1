@@ -31,7 +31,7 @@ try{
     if(file.startsWith('pa')&&file.endsWith('.mp3'))pa.set(file.slice(2,-4),r);
     if(!url.href.startsWith(site.href)||r.status()>=400)errors.push(r.status()+' '+url.href)
  });
- await p.goto(site.href,{waitUntil:'domcontentloaded'});
+ await p.goto(new URL('?line=2',site).href,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>document.body.dataset.ready||document.body.dataset.error);
  const ready=await p.evaluate(()=>[document.body.dataset.ready,document.body.dataset.error,typeof window.game]);
  assert.deepEqual(ready,['true',undefined,'undefined'],JSON.stringify([ready,errors]));

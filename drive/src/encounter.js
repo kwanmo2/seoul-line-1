@@ -1,3 +1,4 @@
+import {returnPosition} from './guil.js';
 import {side,up,vadd,sub,len,unit,cross} from './path.js';
 import {Builder,M} from './mesh.js';
 import {carPitch} from './consist.js';
@@ -6,8 +7,7 @@ import {carPitch} from './consist.js';
 // relation to the length of the projected track varies between stations.
 // Work in physical metres here so the gap between cars stays constant.
 function parallel(path,s){
- const k=path.pose(s);
- return k.point(k.op,0)
+ return returnPosition(path,s)
 }
 function advance(path,origin,offset){
  const s=origin[3];

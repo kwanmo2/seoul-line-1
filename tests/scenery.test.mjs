@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
+import {lineOne,westbound} from '../drive/src/line-one.js';
 import city from '../drive/data/city.json' with {type:'json'};
 import route from '../drive/data/route.json' with {type:'json'};
 import districts from '../drive/data/districts.json' with {type:'json'};
@@ -23,6 +24,13 @@ function good(mesh){
   }
   return new Set(Array.from({length:mesh.n},(_,j)=>mesh.b[32*j+27]))
 }
+test('Line 1 generates complete track and platform meshes along the entire route',()=>{
+ for(const path of [alignment(lineOne()),alignment(westbound())])for(let s=-240;s<=path.end+SECTION;s+=SECTION){
+    const materials=good(scenery(path,{},s,true));
+    assert.ok(materials.has(M.rail));
+    if(path.station(s+SECTION/2)>=0)assert.ok(materials.has(M.tactile))
+ }
+});
 test('all mapped roofs triangulate inside the polygon, including the narrow portal footprint',()=>{
   const concave=[0,0,6,0,6,4,4,4,4,1,2,1,2,4,0,4];
   for(const ring of [concave,...city.buildings.map(b=>b[3])]){

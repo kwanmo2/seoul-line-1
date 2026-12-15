@@ -1,7 +1,7 @@
 // Platform modules share the train's curving local frame. Changing a station
 // finish cannot change a stop mark, door centre, train or simulation setting.
 import {M,tint} from './mesh.js';
-const metal=0x858d8c,dark=0x262f32,silver=0xbec2c0,white=0xffffff,green=0x05875c;
+const metal=0x858d8c,dark=0x262f32,silver=0xbec2c0,white=0xffffff,stripe=r=>r.a.data.line===1?0x21428b:0x05875c;
 const modes={
  // Eaves, crown, profile, translucent half-width, glazing, frame, sill, top window
  ridge:[6.88,8.59,0,2.62,0xe2deb6,0xa29370,2.05,5.31],
@@ -125,7 +125,7 @@ export function windows(r,s,e,q,o,style){
  r.wall(s,e,x,sill,high,0x9aafbe,M.glass,o);
  r.wall(s,e,x,high,eave+.52,style.form==='amber'?0x78564a:tint(style.wall,.945),M.rib,o);
  const bar=(h,w,c,m=M.brushed)=>r.slab(s,e,x-q*.019,h,.132,w,c,m,o);
- bar(sill,.132,steel);bar(high,.144,steel);bar(sill-.178,.139,green,M.paint);
+ bar(sill,.132,steel);bar(high,.144,steel);bar(sill-.178,.139,stripe(r),M.paint);
  bar(Math.max(2.79,sill+.107),.054,steel);
  if(high>5.2)bar(high-.919,.07,steel);
  const dense=style.form==='gable'||style.form==='hall';
@@ -152,7 +152,7 @@ export function pillar(r,s,x,o,style,base=1.161,top=4.263,scale=1){
  band(base-.008,base+.162,.022,pier==='black'?metal:0x575853,M.brushed);
  band(top-(pier==='collar'?.356:.137),top+.004,.021,metal,M.brushed);
  if(!['brick','pink','green','steel','black','bronze'].includes(pier)){
-    band(2.347,2.413,.013,pier==='tile'?green:accent,M.brushed);
+    band(2.347,2.413,.013,pier==='tile'?stripe(r):accent,M.brushed);
     if(pier==='collar'||pier==='oval')band(3.542,3.563,.013,metal,M.brushed)
  }
 }
@@ -172,7 +172,7 @@ export function outerRoad(r,s,e,side,o,style,id){
  r.wall(s,e,q(6.42),-.39,1.16,0x756c60,M.concrete,o);
  r.slab(s,e,q(6.433),1.08,.19,.109,0xc38d30,M.curb,o);
  r.slab(s,e,q(6.555),3.697,.171,.667,0xe1e6de,M.fascia,o);
- r.slab(s,e,q(6.451),3.403,.053,.086,green,M.paint,o);
+ r.slab(s,e,q(6.451),3.403,.053,.086,stripe(r),M.paint,o);
  r.slab(s,e,q(7.17),4.019,.229,.07,style.bulb,M.diffuser,o);
  r.plane(s,e,q(6.484),q(11.496),4.282,style.soffit,M.ceiling,o);
  r.slab(s,e,q(2.391),5.534,.677,.741,0x958f7c,M.tunnel,o);
@@ -195,7 +195,7 @@ export function outerRoad(r,s,e,side,o,style,id){
     r.box(p,q(2.351),5.101,.755,.341,.849,0x968e7f,M.tunnel,o);
     r.box(p,q(2.351),2.19,.564,.063,.59,metal,M.brushed,o);
     r.box(p,q(9.133),2.744,.873,3.187,.764,style.wall,M.smallTile,o);
-    r.box(p,q(9.133),2.42,.881,.128,.779,green,M.paint,o);
+    r.box(p,q(9.133),2.42,.881,.128,.779,stripe(r),M.paint,o);
     if(Math.floor(s/4)%4===0)r.side(p,q(6.452),3.725,2.995,.532,'name'+id,o,true,side>0)
  }
 }
@@ -207,7 +207,7 @@ export function terminal(r,s,e,lo,hi,id,belongs){
  const wall=0xd3c994;
  r.wall(s,e,-1.976,-.597,5.94,wall,M.squareTile);
  r.slab(s,e,-1.949,2.473,.091,.203,0x467d9a,M.paint);
- r.slab(s,e,-1.915,2.659,.065,.044,green,M.paint);
+ r.slab(s,e,-1.915,2.659,.065,.044,stripe(r),M.paint);
  r.slab(s,e,-1.869,4.412,.225,.263,metal,M.brushed);
  r.slab(s,e,-1.827,4.256,.113,.052,0xfff6e1,M.diffuser);
  r.slab(s,e,-1.925,.139,.245,.928,0x787265,M.concrete);
@@ -237,7 +237,7 @@ export function terminal(r,s,e,lo,hi,id,belongs){
 export function backGates(r,s,e,side,o,style){
  const z=x=>x*side;
  r.slab(s,e,z(7.55),3.666,.21,.739,0xdfded5,M.fascia,o);
- r.slab(s,e,z(7.432),3.376,.036,.083,green,M.paint,o);
+ r.slab(s,e,z(7.432),3.376,.036,.083,stripe(r),M.paint,o);
  r.slab(s,e,z(7.469),1.228,.181,.141,metal,M.brushed,o);
  r.slab(s,e,z(7.447),4.12,.132,.088,style.bulb,M.diffuser,o);
  for(let i=0;i<4;i++){
@@ -258,7 +258,7 @@ export function backGates(r,s,e,side,o,style){
     r.box(s,z(12.191),2.91,.227,5.925,.208,style.accent,M.galvanized,o)
  }else{
     r.wall(s,e,z(12.251),-.471,6.012,0x989489,M.squareTile,o);
-    r.slab(s,e,z(12.188),2.68,.132,.177,green,M.paint,o)
+    r.slab(s,e,z(12.188),2.68,.132,.177,stripe(r),M.paint,o)
  }
 }
 export function rearWall(r,s,e,sign,o,style,daylight=false){
@@ -281,7 +281,7 @@ export function rearWall(r,s,e,sign,o,style,daylight=false){
        r.box(s,sign(7.65),2.704,.1,3.09,form==='lime'?.413:.668,accent,tiles,o)
     }
     const bold=['tile','campus','map','lime','curve','flute','brick'].includes(form);
-    trim(2.54,bold?.184:.096,form==='curve'?0x395771:green);
+    trim(2.54,bold?.184:.096,form==='curve'?0x395771:stripe(r));
     trim(2.548+(bold?.112:.075),.027,accent,M.brushed);
     if(form==='gallery'){
        r.slab(s,e,sign(7.543),1.472,.244,.606,0x3d4546,M.brushed,o);
@@ -323,7 +323,7 @@ export function stair(r,s,id,side,o,style){
 function curvedBay(r,s,e,side,style,accent){
  const a=side;
  r.wall(s,e,a*.863,1.163,2.793,style.wall,M.ceramic,.5);
- r.wall(s,e,a*.87,2.352,2.478,green,M.paint,.5);
+ r.wall(s,e,a*.87,2.352,2.478,stripe(r),M.paint,.5);
  for(let j=0;j<8;j++){
     const z=j*Math.PI/16,w=(j+1)*Math.PI/16;
     const h=2.793+Math.sin(z)*1.482,y=2.793+Math.sin(w)*1.482;
@@ -337,7 +337,7 @@ export function islandModule(r,s,j,id,style){
     for(const side of [-1,1]){
        curvedBay(r,s,s+.655,side,style,true);
        curvedBay(r,s+.655,s+8.336,side,style,false);
-       r.box(s+3.112,side*.911,2.5,.104,.662,3.443,green,M.paint,.5);
+       r.box(s+3.112,side*.911,2.5,.104,.662,3.443,stripe(r),M.paint,.5);
        r.side(s+3.112,side*.976,2.496,3.359,.565,'plate'+id,.5,true,side>0);
        r.box(s+6.298,side*.962,2.11,.248,1.888,1.971,metal,M.brushed,.5);
        r.side(s+6.298,side*1.096,2.131,1.867,1.73,'info',.5,true,side>0)
@@ -347,7 +347,7 @@ export function islandModule(r,s,j,id,style){
  if(style.form==='closet'||style.form==='lowline'&&j%4===0){
     r.box(s+2.146,0,2.692,2.309,3.07,5.211,style.wall,M.ceramic,.5);
     for(const side of [-1,1]){
-       r.box(s+2.143,side*1.17,2.443,.032,.105,5.215,green,M.paint,.5);
+       r.box(s+2.143,side*1.17,2.443,.032,.105,5.215,stripe(r),M.paint,.5);
        r.box(s+1.025,side*1.177,2.27,.055,2.189,1.464,0xadb4b4,M.brushed,.5);
        r.box(s+1.025,side*1.217,1.497,.034,.327,.977,0x606d6c,M.vent,.5);
        r.side(s+3.462,side*1.192,2.447,1.947,.434,'green'+id,.5,true,side>0)
@@ -424,7 +424,7 @@ export function platformBackdrop(r,s,id,profile,ext,hub,car){
  if(label){
     const x=ext?7.226:7.388,y=profile.id===214?2.51:ext?2.842:2.522;
     r.box(s,x+.07,y,.166,.653,2.777,dark,M.brushed);
-    r.box(s,x-.024,y,.04,.625,2.746,green,M.paint);
+    r.box(s,x-.024,y,.04,.625,2.746,stripe(r),M.paint);
     r.side(s,x-.052,y,2.692,.587,'plate'+id);
     for(const d of [-1,1]){
        const edge=s+1.16*d;
@@ -436,7 +436,7 @@ export function platformBackdrop(r,s,id,profile,ext,hub,car){
     }
  }else{
     const x=ext?6.737:6.33,h=ext?3.554:3.61;
-    const width=window?3.19:3.711,rail=window?green:dark;
+    const width=window?3.19:3.711,rail=window?stripe(r):dark;
     r.box(s,x,h,.144,.743,width+.127,rail,M.brushed);
     r.box(s,x-.079,h,.025,.691,width+.056,window?silver:metal,M.brushed);
     r.side(s,x-.101,h,width,.652,'name'+id);

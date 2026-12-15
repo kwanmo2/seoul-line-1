@@ -55,7 +55,7 @@ export function miniFrame(model,idx,at,w,h){
  return {p:[u,v],unit}
 }
 const landmarks=new Set(['남산','서울숲','여의도공원','선유도공원','서서울호수공원','하늘공원','올림픽공원','관악산','용산공원','서울월드컵경기장']);
-const lineIndex=route=>route.cars===4?1:route.cars===6?2:0;
+const lineIndex=route=>route.line===1?3:route.cars===4?1:route.cars===6?2:0;
 function pathOf(raw,pockets=false){
  const path=new Path2D();
  for(const xy of raw){
@@ -72,15 +72,32 @@ const dot=(c,x,y,r,color)=>{
 };
 const id=n=>document.getElementById(n);
 const colors=['#3a4c56','#495d67','#556974','#617782','#4e5e64'];
-export function liveMap(sim,opt,sound,services,roads,refresh,plan){
+export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
  const {axis}=roads;
  const sheets=services.map(r=>mapAlignment(axis,r));
- const base=[sheets[1],sheets[3],sheets[5]];
+ const indices=[1,3,5,services.findIndex(r=>r.line===1)].filter(i=>i>=0);
+ const base=indices.map(i=>sheets[i]);
  const subset=base.flatMap(s=>s.stops);
  const xs=subset.map(o=>o.point[0]),ys=subset.map(o=>o.point[1]);
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const center=[(x1+x0)/2,(y1+y0)/2];
  const shapes=roads.layers.map(paths=>pathOf(paths));
+ let corridor;
+ function railwayDetail(c,z){
+    if(!west||route.line!==1||z<.13)return;
+    if(!corridor){
+       const layer=(rows,closed)=>pathOf(rows.map(row=>{
+          const pts=[];
+          for(let i=0;i<row.length;i+=2)pts.push(...mapPoint(axis,row[i],row[i+1]));
+          return pts
+       }),closed);
+       corridor={blocks:layer(west.buildings.map(b=>b[3]),true),
+          rails:layer(west.yard.map(r=>r[1]),false),platforms:layer(west.platforms,true)}
+    }
+    c.save();c.fillStyle='#27414e';c.fill(corridor.blocks);
+    c.strokeStyle='#71899b';c.lineWidth=Math.max(1,.6/z);c.stroke(corridor.rails);
+    c.fillStyle='#4d7ba0';c.fill(corridor.platforms);c.restore()
+ }
  const outlines=outlineLayer(roads.detail);
  // Keep these local OSM shapes out of the moving minimap and the overview.
  const shore=roads.detail.shore;
@@ -102,8 +119,8 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan){
     c.restore()
  }
  const streets=roads.tiles.map(([x,y,raw])=>({x,y,raw}));
- const access=base.flatMap((s,i)=>(services[1+i*2].bridges||[]).map(gate=>{
-    const [x,y]=s.locate((gate.hi+gate.lo)*.5+services[1+i*2].lead);
+ const access=base.flatMap((s,i)=>(services[indices[i]].bridges||[]).map(gate=>{
+    const [x,y]=s.locate((gate.hi+gate.lo)*.5+services[indices[i]].lead);
     return ['span',x,y,gate.name]
  }));
  const places=[...access,...roads.places];
@@ -192,7 +209,7 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan){
        c.fillStyle='#193d37';c.fill(land,'evenodd');
        c.fillStyle='#14516e';c.fill(water,'evenodd');
        c.lineJoin='round';c.lineCap='round';
-       if(!small){outlines(c,p,unit,W,H);crossings(c,unit)}
+       if(!small){outlines(c,p,unit,W,H);crossings(c,unit);railwayDetail(c,unit)}
        if(unit>.061){
           c.strokeStyle='#35505e';c.lineWidth=Math.max(2.26,.75/unit);c.globalAlpha=Math.min(1,(unit-.061)*22);
           const rx=W*.5/unit,ry=H*.5/unit;
@@ -211,7 +228,7 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan){
        c.globalAlpha=1;c.setLineDash([]);
        // Trace all three lines with a wide dark casing; highlight the selected run.
        const width=small?3.5:4.5;
-       for(const [list,color,size] of [[lines,'#061a25',width+3.5],[lines,'#52987e',width-.74],[[course],'#44e49b',width]]){
+       for(const [list,color,size] of [[lines,'#061a25',width+3.5],[lines,'#52987e',width-.74],[[course],route.line===1?'#65b7ff':'#44e49b',width]]){
           c.lineWidth=size/unit;c.strokeStyle=color;
           for(const path of list)c.stroke(path)
        }

@@ -71,7 +71,7 @@ export const glyph=(el,name)=>{
 export function initIcons(){for(const el of document.querySelectorAll('[data-icon]'))glyph(el,el.dataset.icon)}
 const pressed=(el,on)=>{if(el.ariaPressed!==String(on))el.setAttribute('aria-pressed',on)};
 const measure=m=>formatMetres(m)+' m';
-const modes=['운전실','전면 풍경','계기판','객실'];
+const modes=['운전실','전면 풍경','계기판','객실','열차 외부'];
 function diff(m){
  if(Math.abs(m)<=2.5)return position(centimetres(m));
  return measure(m)+(m>0?' 초과':' 전')
@@ -91,9 +91,9 @@ function cue(s){
  if(state==='opening')return ['door',doorText(target)+' 문이 열립니다',report,'',s.open];
  if(state==='dwell'){
     if(s.idx===s.finishIndex)return ['check',target.name+' 도착',report];
-    let next=guided?Math.ceil(s.dwellGoal-timer):Math.ceil(3-timer);
+    let next=guided?Math.ceil(s.dwellGoal-timer):Math.ceil(s.minimumDwell-timer);
     return ['door',target.name+' 정차 중',guided?'문 닫기까지 '+Math.max(1,next)+'초 · '+report:next>0?'승하차 중 · '+next+'초 후 문 닫기 가능':report+' · 문 닫기 가능',
-        !auto&&timer>=3?'문 닫기':'',clamp(timer/(guided?s.dwellGoal:3))]
+        !auto&&timer>=s.minimumDwell?'문 닫기':'',clamp(timer/(guided?s.dwellGoal:s.minimumDwell))]
  }
  if(state==='closing')return ['door','문이 닫힙니다',auto?'자동으로 출발합니다.':'문이 닫히면 출발해 주세요.','',1-s.open];
  if(state!=='run')return;
@@ -122,28 +122,44 @@ export function interfaceFor(sim,opt,sound,routes){
  function preview(){
     const index=+selector.value,r=routes[index],stops=r.stations;
     const first=stops[+origin.value],last=stops.at(-1);
-    const base=windowStart(stops,+origin.value+1,stops.length-1,+origin.value);
-    const isLoop=r.cars===10&&!first.s;
+    const base=r.line===1?0:windowStart(stops,+origin.value+1,stops.length-1,+origin.value);
+    $('map').classList.toggle('lineOne',r.line===1);
+    const isLoop=r.line!==1&&r.cars===10&&!first.s;
     const route=isLoop?'성수 출발 · 한 바퀴':first.name+' → '+last.name;
     put('driveLength',route+'  '+((last.s-first.s)/1000).toFixed(1)+' km');
     const n=stops.length-1-+origin.value;
     put('consist',n+'회 정차  ·  '+carCount(r)+'량  ·  '+(r.train||2392)+' 열차');
+    $('reverseTrip').hidden=r.line!==1;
+    if(r.line===1)put('reverseTrip','⇄  '+routes.find(other=>other.line===1&&other!==r).label+'으로 변경');
     $('launch').dataset.start=first.s;$('launch').dataset.service=index;
-    $('map').innerHTML=stops.slice(base,base+5).map((o,i)=>{
+    $('map').innerHTML=stops.slice(base,base+(r.line===1?6:5)).map((o,i)=>{
        const a=i+base;
        return '<button '+(a===stops.length-1?'disabled':'data-start="'+o.s+'" data-service="'+index+'"')+
          (o===first?' class="current"':'')+'><span></span><span>'+codeOf(o)+'</span><b>'+o.name+'</b><small>'+o.level+'</small><time>'+(o===first?o.departure:o.arrival)+'</time></button>'
     }).join('');
-    put('courseHint',(stops.length>5?'출발역 목록에서 전 구간을 선택할 수 있습니다. ':'')+'역을 누르면 그 역에서 새로 출발합니다.')
+    put('courseHint',r.line===1?'방향을 바꾼 뒤 새 운행을 누르거나, 원하는 출발역을 누르세요.':(stops.length>5?'출발역 목록에서 전 구간을 선택할 수 있습니다. ':'')+'역을 누르면 그 역에서 새로 출발합니다.')
  }
  function choose(index,station=0){
     selector.value=index;origin.replaceChildren();
     routes[index].stations.slice(0,-1).forEach((o,i)=>origin.add(new Option(codeOf(o)+'  '+o.name,i)));
     origin.value=Math.min(station,origin.length-1);preview()
  }
+ $('reverseTrip').addEventListener('click',()=>{
+    const current=routes[+selector.value],station=current.stations[+origin.value];
+    const reverse=routes.findIndex(other=>other.line===1&&other!==current);
+    const same=routes[reverse].stations.slice(0,-1).findIndex(o=>o.id===station.id);
+    choose(reverse,Math.max(0,same))
+ });
+ for(const button of document.querySelectorAll('[data-boarding][data-route]')){
+    const index=routes.findIndex(r=>r.key===button.dataset.route);
+    const stop=routes[index].stations.find(o=>o.id===+button.dataset.stop);
+    button.dataset.service=index;
+    button.dataset.start=stop.s-1.2
+ }
  selector.addEventListener('change',()=>choose(+selector.value));
  origin.addEventListener('change',preview);
- choose(0);
+ for(const button of document.querySelectorAll('[data-scenic]'))button.dataset.service=routes.findIndex(r=>r.line===1);
+ choose(service());
  $('marks').innerHTML='<i></i>'.repeat(12);
  put('cmRule','±'+preciseCm+' cm');put('timeRule','±'+onTimeSeconds+'초');
  const nodes=Array.from(document.querySelectorAll('.node')),marks=Array.from($('marks').children);
@@ -162,12 +178,17 @@ export function interfaceFor(sim,opt,sound,routes){
    if(on&&!still)showHandle()
  }
  function update(){
+   const line=String(sim.route.line||2);
+   if(document.body.dataset.line!==line){
+     document.body.dataset.line=line;
+     for(const badge of document.querySelectorAll('.roundel'))badge.textContent=line
+   }
    if(clean)return;
    const s=sim,{auto,state,kph,waiting,idx,target}=s;
    const hold=waiting||s.complete;
    const control=auto||s.assisting?s.notch:s.request;
    const base=s.firstDisplayed;
-   const key=[service(),idx,state,auto,s.assist,s.rate,control,s.assisting,s.limit,s.zone,sound.enabled,opt.view,!!document.fullscreenElement,!!s.overspeed,s.timer>=3].join('/');
+   const key=[service(),idx,state,auto,s.assist,s.rate,control,s.assisting,s.limit,s.zone,sound.enabled,opt.view,!!document.fullscreenElement,!!s.overspeed,s.timer>=s.minimumDwell].join('/');
    if(key!==previous){
      previous=key;
      $('hud').classList.toggle('side-view',opt.view===3);
@@ -201,7 +222,7 @@ export function interfaceFor(sim,opt,sound,routes){
      glyph($('autoGlyph'),auto?'auto':'play');pressed($('auto'),auto);
      put('autoTxt',auto?'자동 운전 중':'자동 운전');
      put('powerTxt',state==='ready'?'출발':'가속');
-     const validDoor=state==='missed'||state==='aligned'||state==='dwell'&&!auto&&s.timer>=3;
+     const validDoor=state==='missed'||state==='aligned'||state==='dwell'&&!auto&&s.timer>=s.minimumDwell;
      $('doorBtn').classList.toggle('ready',validDoor);
      put('doorText',state==='aligned'?'문 열기':state==='dwell'?'문 닫기':state==='missed'?'복구':'출입문');
      for(let button of document.querySelectorAll('.driving button'))button.disabled=hold||state==='missed';
@@ -330,6 +351,7 @@ export function interfaceFor(sim,opt,sound,routes){
     $('doorMonitor').checked=opt.doorMonitor;
     $('autoLook').checked=opt.autoLook;$('minimap').checked=opt.minimap;
     $('framing').value=opt.framing;
+    $('exterior').hidden=sim.route.line!==1;
     $('quality').value=opt.quality;$('camera').value=opt.view;$('shake').checked=opt.shake;
     $('speak').checked=sound.voice;
     $('menu').showModal();$('menu').scrollTop=0;

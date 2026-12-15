@@ -102,7 +102,7 @@ function districtPrint(ctx,stop,t,b,d){
        for(let j=0;j<7;j++)fill(j%2?detail:dusk,[a,198],[-230+j*74,302],[-224+j*74,302])
     }
  }
- b(0,267,234,29,deep);d(20,281,8,sun);t('2',20,280,11,deep);
+ b(0,267,234,29,deep);d(20,281,8,sun);t(stop.line||'2',20,280,11,deep);
  t('서울 한 바퀴',35,281,10,whiteInk,'left');t('CITY WALKS',218,281,8,sun,'right')
 }
 const whiteInk='#fff9f0';
@@ -129,7 +129,7 @@ export function viaStations(route,index,other=false){
     if(other?stops[index].id>216:stops[index].id<216)nearby.unshift('잠실');
     return nearby.slice(0,3)
  }
- if(route.cars<10){
+ if(route.line===1||route.cars<10){
     const next=stops[index+step],last=stops.at(other?0:-1);
     return next?[...new Set([next.name,last.name])]:[]
  }
@@ -167,13 +167,13 @@ export function signAtlas(route){
    }
  }
  const paired=new Map(),aliases={};
- const green='#00a562',dark='#1d2830',ivory='#f4f3ee',amber='#ffcd3b';
+ const number=String(route.line||2),green=route.line===1?'#21428b':'#00a562',dark='#1d2830',ivory='#f4f3ee',amber='#ffcd3b';
  for(let j=0;j<route.stations.length;j++){
     const o=route.stations[j],name=o.name;
-    sign('local'+j,234,296,'#142f34',(t,b,d)=>districtPrint(c,{...o,code:codeOf(o)},t,b,d));
+    sign('local'+j,234,296,'#142f34',(t,b,d)=>districtPrint(c,{...o,line:number,code:codeOf(o)},t,b,d));
     sign('carNext'+j,314,60,'#0b1318',(t,b,d)=>{
        const last=j===route.stations.length-1;
-       d(28,30,21,green);t('2',28,29,29);
+       d(28,30,21,green);t(number,28,29,29);
        t(name,59,19,27,'#ffce63','left',196);
        t(o.en,60,45,14,'#b0f2de','left',183);
        t(o.side===-1?'←':'→',281,19,28,'#f9ffba');
@@ -188,7 +188,7 @@ export function signAtlas(route){
        sign(key,896,164,'#fafaf5',(t,b,d)=>{
           const main=left?218:0,cx=main+87,title=main+411;
           const neighbor=left?125:767;
-          const ink='#152631',line='#008655';
+          const ink='#152631',line=route.line===1?green:'#008655';
           b(0,144,896,11,line);b(0,158,896,6,'#acb6ae');
           b(left?218:676,27,2,88,'#d5d9d5');
           d(cx,71,58,line);
@@ -205,11 +205,11 @@ export function signAtlas(route){
                 d(x,109,18,transferColors[q]||line);
                 t(q==='본선'||q.endsWith('지선')?'2':q,x,108,24,'#fff','center',31)
              })
-          }else t('2호선',neighbor,108,19,'#466157')
+          }else t(number+'호선',neighbor,108,19,'#466157')
        })
     }
-    sign('green'+j,768,166,'#027442',(t,b,d)=>{
-      d(87,83,61,'#fff');d(87,83,56,'#00834e');t(codeOf(o),87,79,44,'#fff','center',97);
+    sign('green'+j,768,166,route.line===1?green:'#027442',(t,b,d)=>{
+      d(87,83,61,'#fff');d(87,83,56,route.line===1?green:'#00834e');t(codeOf(o),87,79,44,'#fff','center',97);
       t(name,161,55,64,'#ffffff','left',452);t(o.en,165,121,30,'#e3fff1','left',451);
       t('→',687,65,83,'#fff');t(service,682,129,20,'#f1fff0')
     });
@@ -239,7 +239,7 @@ export function signAtlas(route){
          const tx=links.length===1?564:links.length===2?595:618;
          t('갈아타는 곳',tx,39,34,ivory,'center',195);t('Transfer',tx,80,22);
       }else{
-         d(393,55,41,green);t('2',393,50,49);
+         d(393,55,41,green);t(number,393,50,49);
          t(service+'    →',580,39,35);t(english,565,80,20);
       }
     });
@@ -348,13 +348,24 @@ export function signAtlas(route){
     if(panels.has(tag)){aliases[key]=panels.get(tag);continue}
     panels.set(tag,key);
     sign(key,580,190,'#031218',(t,b,d)=>{
-       d(39,45,27,green);t('2',39,43,34);
+       d(39,45,27,green);t(number,39,43,34);
        t(direction,87,43,32,'#ffd546','left',291);t(en,548,45,22,'#9fd7e6','right',181);
        b(20,81,536,2,'#426467');
        t(copy,21,120,33,'#effbc1','left',529);
        t('열차와 승강장 사이를 주의하세요',23,164,21,'#6fe8d9','left');
        b(0,184,580,6,green)
     })
+ }
+ if(route.line===1){
+    sign('hospital',960,140,'#273445',(t,b,d)=>{
+       for(const [i,col] of ['#f29d39','#dae853','#66bade'].entries()){
+          d(58+i*34,39,13,col);b(45+i*34,58,26,43,col)
+       }
+       t('우리아이들병원',545,64,105,'#fff','center',746)
+    });
+    sign('korail',460,95,'#e9edf1',t=>t('KORAIL',230,45,86,'#175baf','center',413,900));
+    sign('led'+service,342,78,'#151d29',t=>t(service,171,38,66,'#ffb237','center',322));
+    sign('upper',640,100,'#163875',t=>t(route.outbound?'4  오류동 방면   Oryu-dong':'4  인천 방면   Incheon',320,49,54,'#fff','center',594));
  }
  const destinations=route.opposing?new Set(route.opposing.map(t=>destination(route,t))):['외선순환'];
  for(const direction of destinations)sign('led'+direction,342,78,'#1b1310',t=>{
@@ -368,29 +379,29 @@ export function signAtlas(route){
  for(const gate of portalsOf(route)){
     const st=route.stations.find(x=>x.s>=gate.s)||route.stations.at(-1);
     sign('tunnel'+gate.s,570,97,'#1c312d',(t,b,d)=>{
-       d(51,48,33,green);t('2',51,44,34);t(st.name+'    '+st.en,292,44,41,'#fff','center',362);t('→',512,46,45)
+       d(51,48,33,green);t(number,51,44,34);t(st.name+'    '+st.en,292,44,41,'#fff','center',362);t('→',512,46,45)
     })
  }
- sign('tunnel',570,97,'#1c312d',(t,b,d)=>{d(51,48,33,green);t('2',51,44,34);t('잠실     Jamsil',302,44,41);t('➜',512,46,45)});
+ sign('tunnel',570,97,'#1c312d',(t,b,d)=>{d(51,48,33,green);t(number,51,44,34);t('잠실     Jamsil',302,44,41);t('➜',512,46,45)});
  sign('fence',420,95,'#444343',(t,b)=>{
    for(let i=0;i<7;i++){c.beginPath();c.moveTo(-64+i*80,0);c.lineTo(-20+i*80,0);c.lineTo(55+i*80,95);c.lineTo(10+i*80,95);c.fillStyle='#ffd750';c.fill()}
  });
  for(const side of ['L','R']){
-   sign('push'+side,330,107,'#0f664c',(t,b,d)=>{
+   sign('push'+side,330,107,route.line===1?'#21428b':'#0f664c',(t,b,d)=>{
      const left=side==='L';
      t(left?'←':'→',left?53:277,52,67,ivory);
      t('열리는 방향',left?202:127,32,35,ivory);
      t('Stand clear',left?202:127,79,22,'#d5efdf');
-     b(0,101,330,6,'#18aa74')
+     b(0,101,330,6,route.line===1?'#62a9eb':'#18aa74')
    })
  }
  sign('carMap',1832,196,'#f5f4ee',(t,b,d)=>{
-    d(43,38,27,green);t('2',43,37,35);
+    d(43,38,27,green);t(number,43,37,35);
     t(service,85,35,28,'#142b33','left',211);
     t(english,24,86,20,'#41525d','left',218);
     b(27,110,182,2,'#799094');
-    t('서울교통공사',25,143,21,'#3b464d','left');
-    t('SEOUL METRO',27,170,14,'#3b464d','left');
+    t(route.line===1?'한국철도공사':'서울교통공사',25,143,21,'#3b464d','left');
+    t(route.line===1?'KORAIL':'SEOUL METRO',27,170,14,'#3b464d','left');
     const group=long?[route.stations.slice(0,22),route.stations.slice(22).reverse()]:[route.stations];
     for(let k=0;k<group.length;k++){
       const stops=group[k],y=long?25+k*91:88;
@@ -416,7 +427,7 @@ export function signAtlas(route){
     }
  });
  sign('ride',800,80,'#eae6d6',(t,b,d)=>{
-    b(0,70,800,10,'#00a05a');d(61,35,29,'#00864a');t('2',61,33,36);
+    b(0,70,800,10,green);d(61,35,29,green);t(number,61,33,36);
     t(long?service+'  ·  '+(route.key==='inner'?'성수    잠실    강남    홍대입구    시청':'성수    시청    홍대입구    강남    잠실'):route.stations.map(s=>s.name).join('  →  '),439,33,26,'#172633','center',668)
  });
  sign('caution',480,80,'#faf6ed',(t,b)=>{
@@ -431,7 +442,7 @@ export function signAtlas(route){
    });
  }
  sign('guide',1080,380,'#efece4',(t,b,d)=>{
-   b(0,0,1080,82,'#14332d');d(52,40,30,green);t('2',52,38,37);
+   b(0,0,1080,82,'#14332d');d(52,40,30,green);t(number,52,38,37);
    t(service+'  운행 구간',100,36,37,ivory,'left');t(english,1036,39,25,'#d3e4de','right');
    if(long){
       for(let k=0;k<2;k++){
@@ -450,14 +461,14 @@ export function signAtlas(route){
       }
    }else{
    b(0,174,1080,19,green);
-   for(let i=0;i<5;i++){
-      const st=route.stations[i],x=102+217*i;
+   for(let i=0;i<route.stations.length;i++){
+      const st=route.stations[i],x=102+868*i/(route.stations.length-1);
       if(st.transfer||[216,218].includes(st.id)){d(x,183,43,'#fff');d(x,183,40,transferColors[st.transfer?.split('·')[0]]||'#de8242')}
       d(x,183,33,green);d(x,183,26,'#fff');t(codeOf(st),x,181,21,'#0a6146','center',47);
       t(st.name,x,254,35,dark,'center',191);t(st.en,x,300,16,'#52616b','center',197)
    }
    }
-   b(30,337,1020,2,'#a5afa8');t('서울 지하철   SEOUL METRO',41,357,14,'#436358','left');
+   b(30,337,1020,2,'#a5afa8');t(route.line===1?'수도권 전철   KORAIL':'서울 지하철   SEOUL METRO',41,357,14,'#436358','left');
    t(trip,1042,356,16,dark,'right');
  });
  sign('info',564,364,'#f7f5ed',(t,b,d)=>{
@@ -470,8 +481,8 @@ export function signAtlas(route){
    }
  });
  sign('glassStripe',480,78,'#e2e7e3',(t,b,d)=>{
-   b(0,0,480,6,'#178456');b(0,72,480,6,'#198054');
-   d(45,39,26,'#1b7c56');t('2',45,37,32);
+   b(0,0,480,6,green);b(0,72,480,6,green);
+   d(45,39,26,green);t(number,45,37,32);
    t('안전문에 기대지 마세요',278,34,33,'#213834','center',371)
  });
  sign('queue',174,256,'#076452',(t,b,d)=>{
@@ -491,16 +502,17 @@ export function signAtlas(route){
 export function dashPainter(){
  const c=canvas(1024,768);let last='';
  return function(sim){
-   let spec=[Math.round(sim.time*7),sim.idx,sim.notch,sim.auto,sim.state,sim.assisting,sim.assist,Math.round(sim.kph)].join('-');
+   let spec=[sim.route.key,Math.round(sim.time*7),sim.idx,sim.notch,sim.auto,sim.state,sim.assisting,sim.assist,Math.round(sim.kph)].join('-');
    if(last===spec)return;
    last=spec;const o=sim.target,t=(...args)=>type(c,...args),b=(...args)=>block(c,...args);
+   const one=sim.route.line===1;
    const bright='#cef7ed',white='#f6fff7',muted='#83adb6',gold='#ffcd72';
    b(0,0,1024,768,'#07141e');
-   b(0,0,1024,59,'#1b3f50');b(0,0,14,59,'#21dfa2');
-   t('열차 운행 정보',43,26,31,bright,'left');t(routeLabel(sim.route),545,27,29,bright);
+   b(0,0,1024,59,one?'#173d8b':'#1b3f50');b(0,0,14,59,one?'#ff5665':'#21dfa2');
+   t(sim.route.line===1?'311000대  ·  1호선':'열차 운행 정보',43,26,31,bright,'left');t(routeLabel(sim.route),545,27,29,bright);
    t(clock(sim.time),976,26,36,'#f4fff8','right');
    t(sim.waiting||sim.complete?'정차역':'다음 역',38,117,33,muted,'left');
-   circle(c,98,238,67,'#00a667');t(codeOf(o),98,230,51,white,'center',115);
+   circle(c,98,238,67,sim.route.line===1?'#245bc8':'#00a667');t(codeOf(o),98,230,51,white,'center',115);
    t(o.name,386,193,88,white,'center',405);
    t(o.en,386,287,34,'#b3dbeb','center',387);
    b(620,90,3,225,'#22505c');
@@ -509,10 +521,10 @@ export function dashPainter(){
    t('m',925,246,39,white,'left');
    b(12,339,990,4,'#24434f');b(76,405,870,9,'#416678');
    let progress=clamp(1-sim.left/sim.leg),base=sim.firstDisplayed;
-   b(76,405,(sim.idx-1-base+progress)*217.5,9,'#37ed9b');
+   b(76,405,(sim.idx-1-base+progress)*217.5,9,one?'#69baff':'#37ed9b');
    for(let i=base;i<base+5;i++){
      const x=76+(i-base)*217.5;
-     circle(c,x,409,i===sim.idx?20:15,i<=sim.idx?'#30eb9c':muted);circle(c,x,409,7,i===sim.idx?white:'#0d1c22');
+     circle(c,x,409,i===sim.idx?20:15,i<=sim.idx?(one?'#69baff':'#30eb9c'):muted);circle(c,x,409,7,i===sim.idx?white:'#0d1c22');
      t(sim.stops[i].name,x,475,29,i===sim.idx?white:muted,'center',i===base||i===base+4?139:195);
    }
    b(0,532,1024,236,'#07141e');

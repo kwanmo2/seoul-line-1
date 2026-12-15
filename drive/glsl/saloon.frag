@@ -3,7 +3,7 @@
 // of the direction of travel and stable on curved or sloped track.
 uniform vec3 carriage;
 uniform vec4 saloonMessage;
-uniform float doorLamp;
+uniform float doorLamp, lineOne;
 
 vec4 interior(int mat, vec3 pos, vec3 worldView, vec3 worldN, float dist){
  mat3 local=transpose(mat3(-along,cross(across,along),across));
@@ -80,11 +80,11 @@ vec4 interior(int mat, vec3 pos, vec3 worldView, vec3 worldN, float dist){
     opacity=clamp(.133+.204*edge+glint*.457,.094,.782);
     return vec4(mix(mirrored,lamps,glint),opacity);
  }else if(mat==64){
-    // Inlaid green centre roll, welded side courses and a muted satin sheen.
+    // Inlaid centre roll, welded side courses and a muted satin sheen.
     float pix=max(fwidth(width),.003);
     float stripe=1.-smoothstep(.374-pix,.374+pix,width);
     float lipLine=1.-smoothstep(.006,.006+pix,abs(width-.382));
-    albedo=mix(vec3(.496,.542,.593),vec3(.021,.599,.333),stripe);
+    albedo=mix(vec3(.496,.542,.593),mix(vec3(.021,.599,.333),vec3(.126,.327,.586),lineOne),stripe);
     albedo*=1.-.079*lipLine;
     float grain=texture(surfaces,vec3(p.xz*1.83,2.)).g;
     albedo*=.954+.083*grain;

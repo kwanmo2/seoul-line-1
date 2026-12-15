@@ -6,12 +6,13 @@ import {RunningGear,gearSamples} from './running-gear.js';
 import {carPitch} from './consist.js';
 import {curveSound} from './traffic.js';
 import {rand} from './path.js';
+import one from '../../assets/drive/speech/line-one.json' with {type:'json'};
 import cuts from '../data/pa-cuts.json' with {type:'json'};
 const glide=(param,v,time,tau=.059)=>param.setTargetAtTime(v,time,tau);
-// At 4× omit only the transfer paragraph. The recording tool marks the
-// midpoint of each measured pause. Playback pitch and speed never change.
+// At 4× stop in the pause before the English or transfer announcement.
 export function noticeLength(buffer,id,rate){
- return rate===4&&cuts[id]?Math.min(cuts[id],buffer.duration):buffer.duration
+ const cut=one.clips[id]?.cut||cuts[id];
+ return rate===4&&cut?Math.min(cut,buffer.duration):buffer.duration
 }
 // The car has its own short stereo response, separate from the railway
 // environment. Mouth consonants stay in the direct path. Early arrivals
@@ -123,7 +124,7 @@ export class Sound {
    pa.connect(car);
    car.connect(this.filter('lowpass',4200,.73,this.paRoom));
    this.pending=new Map();this.recent=[];
-   if(this.voice)this.cacheVoice('close');
+
    this.gear=new RunningGear();
    const samples=gearSamples(c);
    this.impact=(kind,volume,pan,pitch,delay=0)=>{
@@ -174,7 +175,7 @@ export class Sound {
    const task=source.then(bytes=>this.ctx.decodeAudioData(bytes)).then(buffer=>{
        this.buffers[id]=buffer;
        // Keep only the door prompt and two station clips decoded, even on a loop.
-       if(id!=='close'){
+       if(id!=='close'&&id!=='oneclose'){
          this.recent.push(id);
          if(this.recent.length>2)delete this.buffers[this.recent.shift()]
        }
@@ -208,11 +209,12 @@ export class Sound {
      case 'notch':this.strike(.39,.156);break;
      case 'mode':this.transient(0,.125,818,.049);break;
      case 'departure':
+        if(sim.route.line===1&&sim.here.s===0)this.speak(sim.here.pa||sim.here.id,sim.rate,.56);
         this.strike(.4,.28);
         this.transient(.023,.72,1637,.067,'noise',.24,462);
         break;
      case 'announce':
-        for(const [i,f] of [659.25,987.77,880].entries()){
+        for(const [i,f] of (sim.route.line===1?[523.25,659.25,783.99,1046.5]:[659.25,987.77,880]).entries()){
           this.transient(i*.193,.74,f,.135);
           this.transient(i*.193,.15,f*2,.023)
         }
@@ -220,7 +222,7 @@ export class Sound {
      case 'open':case 'closing':{
         const close=id==='closing',s=Math.max(.52,1/sim.rate);
         if(close){
-           if(sim.rate===1)this.speak('close',1,.011);
+           if(sim.rate===1)this.speak(sim.route.line===1?'oneclose':'close',1,.011);
            for(let i=0;i<3;i++)this.transient(.051+i*.357*s,.217,966,.076,'sine',.42);
         }
         const start=close?1.61*s:.03;
@@ -266,7 +268,10 @@ export class Sound {
     const tunnel=smooth(-3,12,coverDepth(sim.route,s));
     const station=1-smooth(-8,15,Math.min(...sim.stops.map(o=>Math.abs(o.s-s-sim.route.lead)-o.length*.5)));
     const speech=sim.target.pa||sim.target.id;
-    if(this.voice&&this.voiceTarget!==speech){this.voiceTarget=speech;this.cacheVoice(this.voiceTarget)}
+    if(this.voice&&this.voiceTarget!==speech){
+       this.cacheVoice(sim.route.line===1?'oneclose':'close');
+       this.voiceTarget=speech;this.cacheVoice(this.voiceTarget)
+    }
     const span=riverSpan(sim.route,s,9),cabin=opt.view===3;
     const bridge=span?smooth(-9,9,Math.min(s-span.lo,span.hi-s)):0;
     const crossing=sim.passing[0],opposite=sim.otherDistance;

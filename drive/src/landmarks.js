@@ -205,7 +205,23 @@ function riverArch(b){
     for(let i of [-1,1])box(sign*75,i*6.3,-6.97,4.2,4.85,8.51,0xa9a9a0)
  }
 }
+// Faceted shell over the mapped Gocheok stadium footprint. The roof
+// rises from a glazed drum, with radial seams and a narrow roof light.
+function skyDome(b,[x,y,height]){
+ const ring=[[0,.88],[15,1],[24,1],[30,.98],[39,.91],[49,.76],[57,.52],[height,.18]];
+ const point=([h,r],i)=>[x+101*r*Math.cos(i*Math.PI/32),8.11+h,-y-89*r*Math.sin(i*Math.PI/32)];
+ for(let i=0;i<64;i++){
+    for(let j=1;j<ring.length;j++){
+       const a=ring[j-1],z=ring[j];
+       b.quad(point(a,i),point(a,i+1),point(z,i+1),point(z,i),
+          j===2?0x497189:j<4?0xa9b5bf:0xe1e4e7,j===2?M.glass:M.metal);
+       if(i%2===0)b.beam(point(a,i),point(z,i),.46,0x889cae,M.metal)
+    }
+    b.tri(point(ring.at(-1),i),point(ring.at(-1),i+1),[x,height+8.6,-y],0xb4cad6,M.metal)
+ }
+}
 export function* skyline(b,geo){
+ if(geo.dome){skyDome(b,geo.dome);yield}
  const m=geo.sites;
  if(!m?.[270596342])return;
  assembly(b,m[270596342]);yield;

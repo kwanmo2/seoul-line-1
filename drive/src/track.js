@@ -133,7 +133,12 @@ export function ties(g,path){
    const s=start+(i+.5)*step,k=path.pose(s);
    for(let line=0;line<=1;line++){
      const at=(2*i+line)*8;
-     buffer.set(k.point(line*k.op,0),at);buffer.set(k.f,at+4);
+     const east=path.data.outbound?path.data.mirror-s:s;
+     const bridge=path.data.line===1&&east>=1494&&east<3198;
+     const frame=bridge&&path.data.outbound?path.data.outbound.pose(east):k;
+     const p=frame.point(line*frame.op,line&&bridge?-45:0);
+     p[3]=s;
+     buffer.set(p,at);buffer.set(frame.f,at+4);
      buffer[at+7]=rng(.792,1.031)*(.99+.033*Math.sin(s*.216))
    }
  }

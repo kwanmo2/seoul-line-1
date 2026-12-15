@@ -1,3 +1,4 @@
+import {lineOne,westbound} from './line-one.js';
 import route from '../data/route.json';
 import {winterMix} from './music.js';
 import {liveMap} from './line-map.js';
@@ -32,17 +33,21 @@ function status(text,p){
 const frame=()=>new Promise(r=>requestAnimationFrame(r));
 async function start(){
  initIcons();
- status('2호선 운행 자료 불러오는 중',.05);
+ status('운행 자료 불러오는 중',.05);
  await frame();
  const data=await loadAssets(p=>status('차량과 도시 불러오는 중',.06+p*.43));
  delete globalThis.SEOUL_ASSETS;
  status('운전실과 선로 준비 중',.52);await frame();
+ const one=lineOne();
+ data.districts.areas.push(data.west);
+ data.network.services.push(one,westbound(one));
  const routes=[route,...data.network.services];
  const startAt=guideDeparture(routes,location.hash);
- const service=startAt?.service||route;
+ const service=startAt?.service||(location.search==='?line=2'?route:one);
  const sim=new Run(service);sim.realDwell=true;
  if(startAt)sim.startAt(startAt.first.s);
- const loopTrip=service.cars===10&&sim.s===0;
+ const loopTrip=service.line!==1&&service.cars===10&&sim.s===0;
+ document.querySelector('#loading h1 span').textContent=service.line||2;
  routeImage($('loading'),service);
  $('loadLine').textContent=routeLabel(service);
  $('loadFrom').textContent=loopTrip?'성수 출발':sim.here.name;
@@ -63,7 +68,7 @@ async function start(){
  const refresh=()=>{dirty=true;last=0};
  const music=winterMix(data,sound,sim,refresh,ui);
  ui.music=music;
- const chart=liveMap(sim,opt,sound,routes,data.streets,refresh,ui.plan);
+ const chart=liveMap(sim,opt,sound,routes,data.streets,refresh,ui.plan,data.west);
  ui.openMap=chart.open;
  const actions=controls(sim,opt,sound,ui,wipe,refresh,(index,s,short)=>{
     const selected=routes[index];

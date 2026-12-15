@@ -6,7 +6,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  const canvas=$('world'),menu=$('menu');
  const keys={
    KeyW:'power',ArrowUp:'power',KeyS:'brake',ArrowDown:'brake',Space:'neutral',KeyE:'emergency',
-   KeyA:'auto',KeyD:'door',KeyV:'view',KeyT:'rate',KeyR:'wiper',KeyB:'drops',
+   KeyA:'auto',KeyD:'door',KeyX:'exterior',KeyV:'view',KeyT:'rate',KeyR:'wiper',KeyB:'drops',
    KeyJ:'music',KeyN:'chart',KeyL:'routes',KeyC:'straight',KeyQ:'side',KeyG:'framing',KeyH:'hud',KeyM:'audio',KeyF:'full',Escape:'pause',KeyP:'pause'
  };
  let holdTimer=null,held=null,activeKey=null;
@@ -42,7 +42,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  function begin(s=0,board=false,service=0,short=false,depart=false){
    const automatic=sim.auto;
    release();ui.resume();ui.hide(false);
-   switchRoute(service,s,short);
+   switchRoute(service,s,short);opt.scenic=null;
    straighten();previous=null;opt.looking=false;opt.view=0;opt.stroke=0;opt.rainAge=24;
    if(board){sim.rate=1;sideView(true,true)}
    if(depart){
@@ -98,15 +98,18 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
      case 'audio':
        ui.music.toggleMute();
        ui.toast(sound.enabled?(sound.failed?'소리를 사용할 수 없습니다.':'소리 켜짐'):'소리 꺼짐');break;
+     case 'exterior':
+       if(sim.route.line!==1)break;
+       straighten();previous=null;opt.looking=false;opt.view=opt.view===4?0:4;opt.scenic=null;ui.camera();break;
      case 'view':
-       straighten();previous=null;opt.looking=false;opt.view=opt.view===3?0:(opt.view+1)%3;ui.camera();break;
+       straighten();previous=null;opt.looking=false;opt.view=opt.view>=3?0:(opt.view+1)%3;ui.camera();break;
      case 'side':sideView(opt.view!==3,false);break;
      case 'doorCamera':
        if(!sim.auto&&sim.waiting&&opt.doorMonitor)sideView(true,true);
        break;
      case 'framing':windshield((opt.framing+1)%3);break;
      case 'straight':
-       straighten();previous=null;opt.looking=false;if(opt.view===3)opt.view=0;break;
+       straighten();previous=null;opt.looking=false;if(opt.view>=3)opt.view=0;break;
      case 'wiper':if(opt.view===0||opt.view===2)wipe();else ui.toast('운전실에서 와이퍼를 사용할 수 있습니다.');break;
      case 'drops':rain(!opt.rain);break;
      case 'full':toggleFull();break;
@@ -151,7 +154,11 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
     const {do:key,tab,start}=btn.dataset;
     if(key&&!(repeatable(key)&&e.detail>0))action(key);
     else if(tab)ui.tab(tab);
-    else if(start!==undefined)begin(+start,btn.hasAttribute('data-boarding'),+(btn.dataset.service||0));
+    else if(btn.dataset.scenic){
+       begin(+start,false,+btn.dataset.service);
+       opt.view=4;opt.scenic=btn.dataset.scenic;ui.camera();
+       if(sim.announced)sound.event('announce',sim)
+    }else if(start!==undefined)begin(+start,btn.hasAttribute('data-boarding'),+(btn.dataset.service||0));
     if(e.detail>0&&!btn.closest('dialog'))btn.blur()
  });
  document.addEventListener('keydown',e=>{

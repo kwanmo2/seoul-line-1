@@ -1,3 +1,5 @@
+import {exchangeTime,walkAt,rider,exchangeDuration} from './boarding.js';
+import {commuter,leaves,tailShift,hospital,hospitalSite} from './commuter.js';
 import {mat4,vec3,vec4} from 'gl-matrix';
 import {clamp,smooth} from './sim.js';
 import {alignment,landscapePlan,sub,vadd,side,up,forward,unit,cross,rand,deg} from './path.js';
@@ -6,7 +8,7 @@ import {automobile,metropolis,districtTraffic,prepareDistrict,plantingClearance}
 import {bridgeTraffic} from './river-roads.js';
 import {driver,pivot} from './cab.js';
 import {saloon,firstCarDoors,leafPlane} from './saloon.js';
-import {doorOffset,doorOffsets,doorCentre,carPitch,screenLeaf} from './consist.js';
+import {eyeSetback,doorOffset,doorOffsets,doorCentre,carPitch,screenLeaf} from './consist.js';
 import {passingConsist,destinationBoards} from './encounter.js';
 import {carCount,riverSpan,doorSide} from './services.js';
 import {prepareSection,SECTION,movingDoors,ballast} from './rail.js';
@@ -103,6 +105,8 @@ function passengers(path){
        const waitingAtDoor=side===1&&bay===0;
        if(side===1&&(bay===1||bay===2))n=1;
        if(waitingAtDoor)n=seed%7===0?1:seed%5===0?3:2;
+       // The active platform has a separate moving queue at every door.
+       if(path.data.line===1&&(side===1||station.id===142))continue;
        for(let j=0;j<n;j++){
          const s=doorCentre(station,bay,side,path.data.lead)+(waitingAtDoor?
              (j===0?1:j===1?-1:1.68)*random(.85,1.225)*(seed%2===0?1:-1):
@@ -171,6 +175,19 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
  const radiance=field(g,11,640,288,data.irradiance);
  const dash=dashPainter();let meterTex;
  const driverCab=model(g,data.cab),desk=driver(g);
+ function lineOneMeshes(){
+    if(route.line!==1)return null;
+    const meshes={lead:commuter(tiles,true).upload(g),back:commuter(tiles,true,true).upload(g),
+       coach:commuter(tiles).upload(g),hospital:hospital(tiles).upload(g),
+       tail:commuter(tiles,true,false,false,true).upload(g),
+       openLead:commuter(tiles,true,false,true).upload(g),
+       openCoach:commuter(tiles,false,false,true).upload(g),
+       openTail:commuter(tiles,true,false,true,true).upload(g)};
+    for(const side of [-1,1])for(const half of [-1,1])
+       meshes['leaf'+side+','+half]=leaves(side,half).upload(g);
+    return meshes
+ }
+ let stock=lineOneMeshes();
  let room=saloon(g,tiles);
  const lead=model(g,data.train,3),coach=model(g,data.coach);
  let people=passengers(path);
@@ -217,7 +234,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     }while(now||performance.now()<deadline)
  }
  function townAt(eye,s,show){
-    const region=eye[0]>9000?1:0;
+    const region=route.line===1?2:eye[0]>9000?1:0;
     const expanded=show&&(region||eye[2]>-2330);
     if(expanded)stream(region,true);
     if(route.outside&&!show){
@@ -271,6 +288,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
    g.deleteTexture(atlasTex);g.deleteTexture(alignmentField);
    route=next;path=alignment(next);atlas=labels;tiles=atlas.tiles;
    atlasTex=texture(g,2,atlas.canvas,{aniso:8});
+   if(stock)for(const mesh of Object.values(stock))mesh.free();
+   stock=lineOneMeshes();
    room=saloon(g,tiles);
    people=passengers(path);footprints=makeFeet();
    drawTies=ties(g,path);alignmentField=routeField(g,path);
@@ -329,7 +348,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
  }
  const makeParts=(s,pan)=>{
    const i=Math.floor(s/SECTION);
-   const start=Math.max(-5,i-(pan?3:1)),end=endSection(i);
+   const start=Math.max(-5,i-(opt.view===4?10:pan?3:1)),end=endSection(i);
    for(const [id,x] of parts)if(id<start-2||id>end+3){x.mesh.free();parts.delete(id)}
    const visible=[],level=i+(opt.quality===0?1:3);
    for(let j=start;j<=end;j++){
@@ -372,7 +391,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
        if(!inset||insetQuality!==q||inset.fb.w!==w){
           free(inset);inset=buffers(w,h,q,true);insetQuality=q;lastStop=null
        }
-       const moving=sim.open!==lastOpen||sim.state==='aligned';
+       const moving=sim.open!==lastOpen||sim.state==='aligned'||sim.route.line===1&&sim.state==='dwell'&&sim.timer<exchangeDuration;
        const endpoint=sim.open!==lastOpen&&(sim.open===0||sim.open===1);
        if(lastStop!==sim.target||endpoint||now-lastFrame>=(moving?30:125)){
           renderView(sim,q,inset,{...opt,view:3,looking:true,yaw:0,pitch:0,zoom:1});
@@ -396,7 +415,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     const cabin=throughDoor&&!opt.looking;
     const viewing=doorSide(sim.target);
     const {v,elapsed}=sim,ts=sim.elapsed+opt.idle;
-    const s=throughDoor?sim.doorwayS:sim.s;
+    const s=throughDoor||opt.view===4?sim.doorwayS:sim.s;
+    const east=route.outbound?route.mirror-s:s;
     // Keep the shell rigid between bogies and register the first leaf to
     // the platform. The view, seats and all door pairs use the same frame.
     const k=throughDoor?path.pose(s-doorOffset-firstCarDoors[3]/2,7.2):path.pose(s,7.7);
@@ -406,7 +426,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     }
     const current=k;
     const aspect=fb.w/fb.h,portrait=aspect<1.1;
-    const cameraMode=opt.view,openView=cameraMode===1;
+    const cameraMode=opt.view,exterior=cameraMode===4&&!!stock,openView=cameraMode===1||exterior;
     const preset=cameraMode===0?opt.framing:0;
     const tilt=preset===1?2.63:preset===2?4.77:0;
     const lens=preset===1?1.116:preset===2?1.227:1;
@@ -418,11 +438,31 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     const roll=speedSway*(-curve*.272+.00136*sway);
     const half=(cabin?Math.max(.48,Math.min(1.05,.989/aspect)):throughDoor?Math.max(.474,Math.min(.89,.904/aspect)):portrait?.64:Math.max(.435,Math.min(.544,(cameraMode===0?.847:.811)/aspect)))*opt.zoom*lens;
     const offset=cabin?.09:0;
-    const cam=cameras(aspect,yaw,pitch,roll,k,{half,offset},[sway*.009*speedSway-(!cabin&&throughDoor?.713*viewing:.019),sin(s*.15)*.004*speedSway]);
+    let lensPose=k;
+    if(exterior){
+       let eye=k.point(9,6,14),target=k.point(0,2,-5);
+       if(sim.waiting||sim.complete){
+          eye=k.point(viewing*5.83,3.02,-doorOffset+1.43);
+          target=k.point(viewing*1.46,2.08,-doorOffset-.36)
+       }else if(opt.scenic==='hospital'&&s>3020&&s<3620){
+          const {center,right,front}=hospitalSite;
+          eye=vadd(vadd(vadd(center,front,76),up,24),right,-19+(s-3100)*.048);
+          target=vadd(center,up,26)
+       }else if(east>1960&&east<2490){
+          const bridge=(route.outbound||path).pose(2196);
+          eye=bridge.point(95,29,54);
+          target=bridge.point(6,3,clamp((east-2200)*.13,-27,23))
+       }else if(path.fadeStation(s)>.01){
+          eye=k.point(24,21,33);target=k.point(0,3,-19)
+       }
+       const f=unit(sub(target,eye)),r=unit(cross(f,up));
+       lensPose={f,r,u:cross(r,f),point:()=>eye}
+    }
+    const cam=cameras(aspect,exterior?opt.yaw:yaw,exterior?opt.pitch:pitch,exterior?0:roll,lensPose,{half,offset},[sway*.009*speedSway-(!cabin&&throughDoor?.713*viewing:.019),sin(s*.15)*.004*speedSway]);
     const {eye,VP,cabVP,aperture}=cam;
     // The fixed side lens sees only the immediate platform. Don't advance
     // or evict any of the driver's streaming jobs for this second pass.
-    const visible=output?[-2,-1,0,1].map(d=>section(Math.floor(s/SECTION)+d,true)):makeParts(s,Math.abs(yaw)>40);
+    const visible=output?[-2,-1,0,1].map(d=>section(Math.floor(s/SECTION)+d,true)):makeParts(s,exterior||Math.abs(yaw)>40);
     const depth=path.depth(s),sunMap=shadowMatrix(k),inside=smooth(-5,12,depth),station=path.fadeStation(s);
     const dark=smooth(-48,9,depth),solar=quality>0&&depth<37;
     const local=route.stations.find(o=>Math.abs(s-o.s+route.lead)<o.length*.5+39);
@@ -439,7 +479,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     const clip=threshold?[threshold.p[0],threshold.p[2],threshold.f[0]*gate.direction,threshold.f[2]*gate.direction]:[0,0,0,0];
     // Driver eye adapts gradually to the portal. The near lighting retains headlight detail.
     const uniforms={eye,VP,projectOrigin:[0,0,0],portalClip:clip,portalLevel:threshold?.p[1]||0,
-        carriage:k.point(0,1.155).slice(0,3),saloonMessage:tiles['carNext'+sim.idx],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
+        carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+sim.idx],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
         shadows:4,shadowEnable:solar?1:0,platformEdge:edge,snow:opt.snow?1:0,wet:opt.rain?1:0,doors:0,
         lightExp:1+.76*smooth(3,46,depth)-.38*station*inside,
         mirror:14,viewport:[fb.w,fb.h],waterMode:river?1:0,waves:8,quality,
@@ -447,6 +487,33 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
         gateLeft:tiles.pushL,gateRight:tiles.pushR,tilesMirror:9,glassMirror:13,
         platformReflections:0,trainReflection:0,nearPlatform:0,areaDepth:15,areaVP:ID};
     const actors=[];
+    if(stock&&Math.abs(east-3500)<1460){
+       const {center,right,front}=hospitalSite;
+       actors.push([stock.hospital,2,basis(right,up,front,center),route.outbound?route.mirror-3500:3500])
+    }
+    if(exterior){
+       let nose=path.at(s+eyeSetback);
+       for(let j=0;j<carCount(route);j++){
+          let d=carPitch,end;
+          for(let i=0;i<4;i++){
+             end=path.at(nose[3]-d);
+             d*=carPitch/Math.max(.1,vec3.distance(nose,end))
+          }
+          const f=unit(sub(nose,end)),r=unit(cross(up,f)),u=cross(f,r);
+          const tail=j===carCount(route)-1;
+          const t=tail?basis(r.map(x=>-x),u,f.map(x=>-x),end):basis(r,u,f,nose);
+          if(sim.open>0){
+             actors.push([tail?stock.openTail:j?stock.openCoach:stock.openLead,2,t,nose[3]]);
+             const openingSide=tail?viewing:-viewing;
+             for(const side of [-1,1])for(const half of [-1,1]){
+                const slide=side===openingSide?half*.758*sim.open:0;
+                const leaf=mat4.translate(mat4.create(),t,[0,0,-slide-(tail?tailShift:0)]);
+                actors.push([stock['leaf'+side+','+half],2,leaf,nose[3]])
+             }
+          }else actors.push([tail?stock.tail:j?stock.coach:stock.lead,2,t,nose[3]]);
+          nose=end
+       }
+    }
     if(quality>0&&depth<0&&!throughDoor&&Math.abs(yaw)<74){
        const first=Math.floor(s/6);
        for(let i=first;i<first+(quality===2?6:4);i++){
@@ -473,9 +540,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
              }
           }
        }
-       // Local passengers stay at fixed standing positions. They never
-       // walk through the doors or appear/disappear as the doors close.
-       for(const [kind,x,z,angle] of [[0,4.011,.606,.872],[1,9.904,-.613,3.912],[2,12.294,.553,.86]]){
+       // Existing Line 2 services use their original standing passengers.
+       if(!stock)for(const [kind,x,z,angle] of [[0,4.011,.606,.872],[1,9.904,-.613,3.912],[2,12.294,.553,.86]]){
           const t=basis(m.r,m.u,m.f.map(x=>-x),m.point(z,1.203,-x));
           mat4.rotateY(t,t,angle);
           const body=[[.772,.685,.56,.975],[.462,.729,.715,.967],[.538,.62,.76,.98]][kind];
@@ -492,11 +558,17 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
        if(front>s+1700||front+bodyLength*1.17<s-71)continue;
        for(const {j,nose,r,f,u} of passingConsist(path,front,cars,horizon())){
           const y=nose[3];
-          if(y<s-46)continue;
+          if(y<s-(exterior?330:46))continue;
           const t=basis(r,f,u,nose);
           if(j===0&&!throughDoor&&front>s&&front<lightAt){
              lightAt=front;
              leftLight=markerLight(cam.localVP,t,-.872,half,eye);rightLight=markerLight(cam.localVP,t,.872,half,eye)
+          }
+          if(stock){
+             const tail=j===cars-1;
+             const frame=tail?basis(r.map(x=>-x),u,f,vadd(nose,f,carPitch)):basis(r,u,f.map(x=>-x),nose);
+             actors.push([!j||tail?stock.back:stock.coach,2,frame,y]);
+             continue
           }
           actors.push([j===0?lead:coach,1,t,y]);
           if(j===0&&y-s<232)actors.push([boardsFor(train),2,t,y])
@@ -523,6 +595,46 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
        const lod=near<7&&quality>0&&Math.abs(yaw)>19?2:near<24?0:1;
        actors.push([cast[human.kind][lod],3,human.t,human.s,human.body])
     }
+    if(stock){
+       const time=exchangeTime(sim);
+       const showInside=throughDoor||exterior;
+       const target=sim.target,here=sim.here;
+       const count=throughDoor?4:doorOffsets.length;
+       for(let bay=0;bay<count;bay++){
+          const offset=doorOffsets[bay];
+          if(!showInside&&target.s-offset<s-14)continue;
+          // Use the rigid saloon frame inside. Once clear of the train,
+          // follow the curved platform instead of the departing carriage.
+          function passenger(station,identity,boarding,seconds,onTrain){
+             const move=walkAt(seconds,bay,boarding);
+             const nearTrain=move.across<1.79;
+             if(nearTrain&&!showInside)return;
+             const edge=doorSide(station),d=station.s-offset;
+             const x=move.across*edge;
+             const at=onTrain?sim.doorwayS-offset:d;
+             const frame=path.pose(at);
+             let p=frame.point(x,move.height,move.along);
+             if(throughDoor&&onTrain){
+                const interior=k.point(x,move.height,move.along-firstCarDoors[bay]);
+                const blend=smooth(1.34,2.22,move.across);
+                p=p.map((v,i)=>interior[i]+(v-interior[i])*blend)
+             }
+             const t=basis(frame.r,frame.u,frame.f.map(v=>-v),p);
+             const dir=boarding?-edge:edge;
+             mat4.rotateY(t,t,(dir<0?Math.PI:0)+move.turn*dir);
+             const {kind,body}=rider(identity,bay);
+             const lod=Math.abs(at-s)<12&&quality>0?2:0;
+             const sway=nearTrain?[sim.ride.lean*.7,sim.ride.bag]:null;
+             actors.push([cast[kind][lod],3,t,at,body,0,sway,[move.step,move.lift]])
+          }
+          if(sim.idx>sim.startIndex+1&&s-here.s<32)
+             passenger(here,sim.stops[sim.idx-2],false,exchangeDuration,false);
+          if(showInside||sim.waiting||sim.complete)
+             passenger(target,here,false,time,true);
+          if(sim.idx<sim.finishIndex&&target.s-s<260)
+             passenger(target,target,true,time,time>0);
+       }
+    }
     const scene=(prog,sunPass)=>{
        const inView=frustum(sunPass?sunMap:VP);
        prog.set('mode',0);prog.set('transform',ID);
@@ -531,7 +643,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
        }
        if(!output){
           prog.set('mode',7);
-          drawTies(s,quality,sunPass,Math.abs(yaw)>40);
+          drawTies(s,quality,sunPass,exterior||Math.abs(yaw)>40);
           prog.set('mode',0)
        }
        if(!sunPass&&show){
@@ -544,7 +656,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
           prog.set('mode',a[1]);prog.set('transform',a[2]);prog.set('sOrigin',a[3]);
           if(a[4]){
             prog.set('body',a[4]);
-            prog.set('reaction',a[6]||[0,0])
+            prog.set('reaction',a[6]||[0,0]);prog.set('walk',a[7]||[0,0])
           }
           a[0].draw()
        }
@@ -587,10 +699,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
        for(const o of visible){
           if(Math.abs(o.i*SECTION+SECTION/2-s)<49)o.mesh.draw(false,onPlatform)
        }
-       for(const [obj,type,mat,at,body] of actors){
+       for(const [obj,type,mat,at,body,,reaction,walk] of actors){
           if(type!==3||Math.abs(at-s)>22)continue;
           shadow.set('mode',3);shadow.set('transform',mat);shadow.set('sOrigin',at);
-          shadow.set('body',body);shadow.set('reaction',[0,0]);obj.draw()
+          shadow.set('walk',walk||[0,0]);shadow.set('body',body);shadow.set('reaction',reaction||[0,0]);obj.draw()
        }
        uniforms.areaVP=areaVP;
        const mirrorScene=(target,pass,axis,point)=>{
@@ -603,10 +715,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
           for(const o of visible){
              if(Math.abs(o.i*SECTION+SECTION/2-s)<67)o.mesh.draw(false,inView)
           }
-          for(const [obj,type,mat,at,body] of actors){
+          for(const [obj,type,mat,at,body,,reaction,walk] of actors){
              if(type!==3||Math.abs(at-s)>30)continue;
              geo.set('mode',3);geo.set('transform',mat);geo.set('sOrigin',at);
-             geo.set('body',body);geo.set('reaction',[0,0]);obj.draw()
+             geo.set('walk',walk||[0,0]);geo.set('body',body);geo.set('reaction',reaction||[0,0]);obj.draw()
           }
        };
        mirrorScene(platformMirror,1,k.u,k.point(0,1.161));

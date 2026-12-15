@@ -259,7 +259,7 @@ function sideBay(b,tile,w,priority,index){
  b.card([0,2.121,1.193],priority?.884:1.202,priority?.157:.121,side,[0,.902,-.432],white,M.sign,priority?tile.priority:index===1?tile.carMap:tile.ride);
  for(let j=0;j<count;j++){
     const x=(j+.5-count*.5)*(priority?.446:.412);
-    hanger(b,x,.752,j%3===0?1.576:1.659,priority?0x994355:0xd5dfd6)
+    hanger(b,x,.752,j%3===0?1.576:1.659,priority?0x994355:tile.korail?0x305d9d:0xd5dfd6)
  }
 }
 function endCap(b,tile,rear){
@@ -295,7 +295,7 @@ function endCap(b,tile,rear){
  b.box([0,2.122,-.158],1.049,.218,.094,0x283336,M.metal);
  front(b,0,2.122,.994,.185,-.208,0xffffff,M.next)
 }
-function roof(b,a,z){
+function roof(b,a,z,one){
  const length=z-a,mid=(z+a)/2;
  b.box([mid,2.383,0],length,.122,3.068,0xe0e6e0,M.lining);
  b.box([mid,2.321,0],length,.045,.425,0x959f9a,M.metal);
@@ -305,10 +305,10 @@ function roof(b,a,z){
     const roofEdge=[[.211,2.314],[.228,2.283],[.279,2.282],[.293,2.32],[.491,2.32],[.52,2.294],[.528,2.273],[.69,2.273],[.708,2.291],[.801,2.291],[1.163,2.212],[1.231,2.071],[1.276,1.988],[1.432,1.971]];
     for(let j=0;j<roofEdge.length-1;j++){
        const [u,h]=roofEdge[j],[v,g]=roofEdge[j+1];
-       b.quad([a,h,s*u],[z,h,s*u],[z,g,s*v],[a,g,s*v],j<3?0x1e9364:j===6?pewter:j===11?enamel:white,j===6?M.metal:M.lining)
+       b.quad([a,h,s*u],[z,h,s*u],[z,g,s*v],[a,g,s*v],j<3?(one?0x125199:0x1e9364):j===6?pewter:j===11?enamel:white,j===6?M.metal:M.lining)
     }
     rod(b,a,z,2.009,s*.752,.018,steel,14);
-    b.box([mid,2.031,s*1.239],length,.026,.026,0x148452);
+    b.box([mid,2.031,s*1.239],length,.026,.026,one?0xcf4349:0x148452);
     b.box([mid,2.224,s*.961],length,.037,.028,pewter,M.metal);
     for(let j=0;j<12;j++){
        const x=a+(.5+j)*length/12;
@@ -339,7 +339,13 @@ function roof(b,a,z){
 export function vestibule(tile){
  const b=new Builder(153000),[start,end]=carEnds,length=end-start;
  b.box([(end+start)/2,floor-.06,0],length+.13,.12,2.95,0x848f9e,M.vinyl);
- roof(b,start-.04,end+.04);
+ roof(b,start-.04,end+.04,!!tile.korail);
+ if(tile.korail){
+    for(const x of firstCarDoors)for(const d of [-1,1]){
+       b.box([x,2.083,d*1.221],1.61,.044,.042,0x2356a2,M.lining);
+       for(const dx of [-.84,.84])b.pipe([x+dx,.051,d*1.31],[x+dx,2.041,d*1.31],.016,0xe2ad35,M.chrome,10,true)
+    }
+ }
  fit(b,start,0,-Math.PI/2,()=>endCap(b,tile,false));
  fit(b,end,0,Math.PI/2,()=>endCap(b,tile,true));
  for(const s of [-1,1]){

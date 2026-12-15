@@ -3,6 +3,7 @@ import {approaching} from './traffic.js';
 import {Ride,evaluateStop} from './evaluation.js';
 // Continuous one-dimensional dynamics. Route values are metres, seconds, m/s.
 // Acceleration, speed limits and braking profiles are game calibration values.
+export const exchangeDuration=5;
 export const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 export const mix=(a,b,f)=>a+(b-a)*f;
 export const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -78,6 +79,7 @@ export class Run {
  }
  get otherDistance(){return this.passing[0]?.distance??1e4}
  get due(){return stamp(this.target.arrival)}
+ get minimumDwell(){return this.route.line===1?exchangeDuration:3}
  get waiting(){return ['aligned','opening','dwell','closing'].includes(this.state)}
  get complete(){return this.state==='complete'}
  // The game accepts a generous 2.5 m manual stop window. Ease the door
@@ -141,7 +143,7 @@ export class Run {
    if(this.paused||this.complete)return;
    if(this.state==='missed'){this.recover();return}
    if(this.state==='aligned'){this.moveDoors(true);return}
-   if(this.state==='dwell'&&this.timer>=3&&!this.auto){this.moveDoors(false);return}
+   if(this.state==='dwell'&&this.timer>=this.minimumDwell&&!this.auto){this.moveDoors(false);return}
    if(this.state==='ready'&&this.v===0&&this.open===0){
      this.events('ready');return
    }
@@ -196,7 +198,7 @@ export class Run {
      return
    }
    if(state==='dwell'){
-     if(this.idx===this.finishIndex&&this.timer>1.6){
+     if(this.idx===this.finishIndex&&this.timer>(this.route.line===1?3:1.6)){
        this.state='complete';this.events('complete');return
      }
      if((this.auto||this.assist)&&this.timer>=this.dwellGoal)this.moveDoors(false);
@@ -220,7 +222,7 @@ export class Run {
    this.thisTrip+=dt;
    // On the shortest approaches even 4× needs time to say the whole
    // station name twice and finish the door side before arrival.
-   if(rem<=Math.min(475,this.leg*.64)&&!this.announced){this.announced=true;this.events('announce')}
+   if(rem<=Math.min(this.route.line===1&&this.rate===4?700:475,this.leg*.64)&&!this.announced){this.announced=true;this.events('announce')}
    if(this.auto)this.wasAuto=true;
    const uphill=this.grade*9.80665;
    const resistance=.014+.00007*v*v+uphill;
@@ -289,8 +291,8 @@ export class Run {
    }
  }
  get dwellGoal(){
-   if(!this.realDwell)return 5;
+   if(!this.realDwell)return exchangeDuration;
    const arrival=this.stopsMade.at(-1)?.at??this.time;
-   return Math.max(5,stamp(this.target.departure)-arrival-6.72)
+   return Math.max(exchangeDuration,stamp(this.target.departure)-arrival-6.72)
  }
 }

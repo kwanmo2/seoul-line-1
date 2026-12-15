@@ -1,3 +1,4 @@
+import {guilBridge} from './guil.js';
 import {riverSpan} from './services.js';
 import {steel} from './track.js';
 import {bridgeRamp} from './river-roads.js';
@@ -44,6 +45,12 @@ function way(r,from,to,detail){
     const t=s+6,under=a.under(s+3),stop=a.station(s+3)>=0;
     const mat=under?M.concrete:M.stone;
     // Formation and cross drains below rail level.
+    if(a.data.line===1&&s>=1494&&s<3198){
+       guilBridge(r,s,t,detail,r.reverse);
+       r.plane(s,t,-2.51,2.51,-.39,0x897964,M.stone);
+       for(const q of [-1,1])steel(r,s,t,.751*q,0,detail);
+       continue
+    }
     const wide=a.width(s)>5.05||a.width(t)>5.05;
     if(wide)r.plane(s,t,-11.52,10,-.391,under?0x675d50:0xb4a08c,mat,.5);
     else r.plane(s,t,-6.4,2.25,-.391,under?0x675d50:0xb4a08c,mat,0,1);
@@ -240,19 +247,34 @@ function outside(r,from,to,detail){
    const t=s+6;
    if(a.under(s))continue;
    const env=a.station(s+3);
+   if(a.data.line===1&&s>=1494&&s<3198){
+      if(s%36===0&&env<0){
+         r.box(s,-2.61,3.32,.157,6.66,.157,zinc,M.metal);
+         r.box(s,-1.21,6.11,3.12,.1,.121,zinc,M.metal)
+      }
+      if(s<1800||s>=2820)r.slab(s,t,0,-1.22,5,1.52,concrete,M.concrete);
+      continue
+   }
    const above=a.bridge(s),span=above?riverSpan(a.data,s,90):null;
    const jamsil=above&&span?.name==='잠실철교';
    const canal=span?.name==='도림천 고가';
    const ramp=a.road?.approach(s+3);
    if(ramp)bridgeRamp(b,a,s,t);
-   if(a.data.outside){
+   if(a.data.line===1&&!above){
+      // A ballasted embankment down to the local ground plane.
+      for(const side of [-1,1]){
+         const x=side*(env>=0?8:2.8),o=side<0?1:0;
+         const toe=d=>r.pos(d,x+side*2.6,7.96-a.at(d)[1],o);
+         b.quad(r.pos(s,x,-.39,o),r.pos(t,x,-.39,o),toe(t),toe(s),0x796e5e,M.dirt)
+      }
+   }else if(a.data.outside){
       // Lower chord, bearings and pier caps viewed on bends and across the water.
       const width=env>=0?16.1:jamsil?15.4:above?10.7:9.1;
       r.slab(s,t,0,-.673,width,.477,0x99958a,M.concrete,.5,.9);
       for(const side of [-1,1])r.slab(s,t,side*2.18,-1.46,1.67,1.226,
          above&&!canal?0x597675:0x77766f,above&&!canal?M.metal:M.concrete,.5,.89);
    }
-   if(s%(above&&!canal?54:30)===0){
+   if((above||a.data.line!==1)&&s%(above&&!canal?54:30)===0){
       const station=a.data.stations[a.station(s)];
       if(station&&station.side!==-1){
          deckPier(r,s,station.id===211)
@@ -321,7 +343,7 @@ function outside(r,from,to,detail){
          r.wall(s,t,(edge-.11)*q,.042,.969,0x777974,M.fence,o,1,[s*.95,.0,t*.95,.927]);
          bridgeFixings(r,s,t,q,o,edge)
        }
-     }else{
+     }else if(a.data.line!==1){
        const low=a.depth(s+3)>-540;
        let h=low?mix(1.81,6.74,smooth(-440,-10,a.depth(s))):1.18;
        r.slab(s,t,q*2.68,.063,.43,1.12,concrete,1,o,1,14);
@@ -372,6 +394,7 @@ function wires(r,from,to,detail){
    const t=s+6,darkRun=a.depth(s)>=-12;
    for(let o=0;o<2;o++){
      const z=s=>.164*Math.sin((s-12)*Math.PI/36),sag=s=>5.94+.134*Math.cos((s-12)*Math.PI/18);
+     if(o&&a.data.line===1&&s>=1494&&s<3198)continue;
      let k=r.pos(s,z(s),5.136,o),end=r.pos(t,z(t),5.136,o);
      b.beam(k,end,darkRun?.064:.024,darkRun?0x756953:0x443e35,M.wire,darkRun?.095:.022,null,1,false);
      if(!darkRun){
@@ -572,10 +595,24 @@ function tunnel(r,from,to,detail){
 // for a frame. No incomplete section is ever added to the visible set.
 export function* prepareSection(path,tiles,start,detail){
  const to=start+SECTION,b=new Builder(24576),r=new Strip(b,path,tiles);
- way(r,start,to,detail);yield;
- outside(r,start,to,detail);yield;
+ // Both directions share the entire stacked bridge, including its approach
+ // ramps. Build it once per section in eastbound coordinates, then remap
+ // vertex distances for the active route's lights and visibility tests.
+ const {outbound,mirror}=path.data;
+ function build(fn){
+    const lo=Math.max(start,mirror-3198),hi=Math.min(to,mirror-1494);
+    if(!outbound||lo>=hi){fn(r,start,to,detail);return}
+    if(start<lo)fn(r,start,lo,detail);
+    const shared=new Strip(b,outbound,tiles),first=b.n;
+    shared.reverse=true;
+    fn(shared,mirror-hi,mirror-lo,detail);
+    for(let i=first;i<b.n;i++)b.f[i*8+5]=mirror-b.f[i*8+5];
+    if(hi<to)fn(r,hi,to,detail)
+ }
+ build(way);yield;
+ build(outside);yield;
  tunnel(r,start,to,detail);yield;
- wires(r,start,to,detail);yield;
+ build(wires);yield;
  for(let i=0;i<path.data.stations.length;i++){
    const stop=path.data.stations[i],lo=stop.s-path.data.lead-.5*stop.length,hi=lo+stop.length;
    if(to<lo-16||start>hi+20)continue;
