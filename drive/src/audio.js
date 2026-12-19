@@ -4,6 +4,7 @@ import {clamp,smooth} from './sim.js';
 import {coverDepth,carCount,riverSpan} from './services.js';
 import {RunningGear,gearSamples} from './running-gear.js';
 import {carPitch} from './consist.js';
+import {expressFront} from './junction.js';
 import {curveSound} from './traffic.js';
 import {rand} from './path.js';
 import one from '../../assets/drive/speech/line-one.json' with {type:'json'};
@@ -276,7 +277,15 @@ export class Sound {
     const bridge=span?smooth(-9,9,Math.min(s-span.lo,span.hi-s)):0;
     const crossing=sim.passing[0],opposite=sim.otherDistance;
     const tail=opposite+carCount(sim.route)*carPitch;
-    const pass=smooth(67,0,opposite)*smooth(-25,15,tail);
+    let pass=smooth(67,0,opposite)*smooth(-25,15,tail);
+    if(sim.route.line===1){
+       const east=sim.route.outbound?sim.route.mirror-s:s;
+       for(const lane of [0,1]){
+          const distance=(expressFront(sim.trafficTime,east,lane)-east)*(lane?-1:1);
+          const envelope=smooth(75,0,distance)*smooth(-35,20,distance+10*carPitch);
+          pass=Math.max(pass,envelope*(lane?.28:.48))
+       }
+    }
     const relative=clamp((crossing?.speed||0)/20+.3*velocity);
     const gaps=.81+.19*Math.sin(2*Math.PI*opposite/carPitch);
     const curve=curveSound(sim.route,s);
@@ -293,7 +302,8 @@ export class Sound {
     set('tread',roll*(.03+.054*velocity)*(1.9-tread),947+27*v);
     set('resonance',smooth(3,15,v)*(.16+.11*bridge)*tread,318+15.7*v+8*Math.sin(s*.37));
     set('axle',roll*(.39+.51*velocity)*tread*floor,61+1.67*v);
-    set('deck',bridge*roll*floor*(.27+.36*velocity)*grain,106+v*1.14);
+    const girder=sim.route.line===1?1+.27*Math.cos(s*Math.PI/3):1;
+    set('deck',bridge*roll*floor*(.27+.36*velocity)*grain*girder,106+v*1.14);
     set('inside',tunnel*roll*(.277+.34*velocity),129+3.1*v);
     set('outside',(1-tunnel)*velocity*(cabin ? .028 : .056)*(1-station*.74),775+v*28);
     set('air',.055+.051*sim.open+station*.032,322+sim.open*164);
@@ -310,14 +320,23 @@ export class Sound {
     // the drive, and regeneration fades into friction at walking speed.
     const regen=brake*smooth(.9,4.6,v);
     const load=clamp(motor+.84*regen)*smooth(0,.42,v);
-    const hz=5.24*v+1.9*motor-1.14*regen;
+    const one=sim.route.line===1;
+    const hz=one?6.32*v+2.7*motor-1.85*regen:5.24*v+1.9*motor-1.14*regen;
     const sync=smooth(3.8,6.8,v),upper=smooth(7.65,10.24,v),slip=1+.002*Math.sin(t*14);
     set('motor',load*.046,Math.max(24,2*hz));
     set('drive',load*(.026+.011*regen),Math.max(36,6*hz));
     set('mesh',(.004*roll+.013*load)*tread,Math.max(48,40.61*v)*slip);
-    set('inverter',load*(1-sync)*.021,(507+hz*5.65)*slip);
-    set('sync',load*sync*(1-upper)*.017,Math.max(70,hz*18));
-    set('whir',load*(.085+.064*sync),Math.max(209,12*hz));
+    if(one){
+       // Asynchronous carrier, then fewer pulses per electrical cycle.
+       const order=v<7?21:v<12?15:v<17?9:6;
+       set('inverter',load*(1-sync)*.036,(329+hz*8.5)*slip);
+       set('sync',load*sync*(.027+.014*regen),Math.max(80,hz*order));
+       set('whir',load*(.061+.037*sync),Math.max(153,hz*(regen>.1?8:10)));
+    }else{
+       set('inverter',load*(1-sync)*.021,(507+hz*5.65)*slip);
+       set('sync',load*sync*(1-upper)*.017,Math.max(70,hz*18));
+       set('whir',load*(.085+.064*sync),Math.max(209,12*hz));
+    }
 
     // Pneumatic shoe noise gives way to brief high, uneven resonances.
     // The final few centimetres have their own envelope, not the rolling fade.

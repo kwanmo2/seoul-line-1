@@ -1,6 +1,7 @@
+import {nearbySight} from './sights.js';
 import {doorText} from './services.js';
 import {$} from './ui.js';
-import {clamp} from './sim.js';
+import {clamp,clock} from './sim.js';
 
 export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  const canvas=$('world'),menu=$('menu');
@@ -18,7 +19,20 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
     $('camera').value='0';$('framing').value=n;
     if(!menu.open)ui.toast('운전실 · '+$('framing').selectedOptions[0].textContent)
  }
- let previous=null;
+ let previous=null,inspection=null;
+ function finishInspection(){
+   if(!inspection)return;
+   Object.assign(opt,inspection);inspection=null
+ }
+ function updateInspection(){
+   if(!inspection)return;
+   const site=nearbySight(sim.route,sim.s);
+   if(sim.waiting||sim.complete||site?.key!==opt.scenic)finishInspection()
+ }
+ function inspect(key){
+   inspection={view:opt.view,yaw:opt.yaw,pitch:opt.pitch,zoom:opt.zoom,scenic:opt.scenic};
+   straighten();opt.view=4;opt.scenic=key
+ }
  function sideView(on,automatic){
    if(on&&opt.view!==3){
       previous={view:opt.view,yaw:opt.yaw,pitch:opt.pitch,zoom:opt.zoom};
@@ -40,12 +54,13 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    }catch{ui.toast('브라우저에서 전체 화면을 허용해 주세요.')}
  }
  function begin(s=0,board=false,service=0,short=false,depart=false){
-   const automatic=sim.auto;
+   const automatic=sim.auto,arrival=depart?Math.max(sim.time,sim.due+30):0;inspection=null;
    release();ui.resume();ui.hide(false);
    switchRoute(service,s,short);opt.scenic=null;
    straighten();previous=null;opt.looking=false;opt.view=0;opt.stroke=0;opt.rainAge=24;
    if(board){sim.rate=1;sideView(true,true)}
    if(depart){
+     sim.continueAt(arrival);
      if(automatic)sim.setAuto(true);
      else sim.command(1)
    }
@@ -84,6 +99,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    if(sim.paused&&!['resume','restart','pause','hide','full'].includes(name))return;
    if(name!=='audio'&&name!=='pause'&&name!=='music')gesture();
    if(name==='auto'||name==='power')ui.music.begin();
+   if(['view','side','framing','doorCamera'].includes(name))finishInspection();
    switch(name){
      case 'power':sim.stepNotch(1);break;
      case 'brake':sim.stepNotch(-1);break;
@@ -98,8 +114,15 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
      case 'audio':
        ui.music.toggleMute();
        ui.toast(sound.enabled?(sound.failed?'소리를 사용할 수 없습니다.':'소리 켜짐'):'소리 꺼짐');break;
+     case 'sight':{
+       const key=$('sight').dataset.site;
+       if(sim.route.line!==1||$('sight').hidden)break;
+       if(inspection)finishInspection();else inspect(key);
+       ui.camera();break
+     }
      case 'exterior':
        if(sim.route.line!==1)break;
+       if(inspection){finishInspection();ui.camera();break}
        straighten();previous=null;opt.looking=false;opt.view=opt.view===4?0:4;opt.scenic=null;ui.camera();break;
      case 'view':
        straighten();previous=null;opt.looking=false;opt.view=opt.view>=3?0:(opt.view+1)%3;ui.camera();break;
@@ -155,8 +178,11 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
     if(key&&!(repeatable(key)&&e.detail>0))action(key);
     else if(tab)ui.tab(tab);
     else if(btn.dataset.scenic){
-       begin(+start,false,+btn.dataset.service);
-       opt.view=4;opt.scenic=btn.dataset.scenic;ui.camera();
+       const metres=btn.dataset.reverse==='true'&&btn.dataset.west?btn.dataset.west:start;
+       begin(+metres,false,+btn.dataset.service);
+       if(['hometown','hospital'].includes(btn.dataset.scenic))inspect(btn.dataset.scenic);
+       else{opt.view=4;opt.scenic=btn.dataset.scenic}
+       ui.camera();
        if(sim.announced)sound.event('announce',sim)
     }else if(start!==undefined)begin(+start,btn.hasAttribute('data-boarding'),+(btn.dataset.service||0));
     if(e.detail>0&&!btn.closest('dialog'))btn.blur()
@@ -194,10 +220,12 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    assist:input=>sim.assist=input.checked,
    dwell:input=>sim.realDwell=input.checked,
    quality:input=>{opt.quality=+input.value;opt.scale=1;opt.adaptive=false},
-   camera:input=>{straighten();previous=null;opt.looking=false;opt.view=+input.value},
+   camera:input=>{finishInspection();straighten();previous=null;opt.looking=false;opt.view=+input.value},
    framing:input=>windshield(+input.value),
    doorMonitor:input=>{opt.doorMonitor=input.checked},
    autoLook:input=>{opt.autoLook=input.checked;if(sim.auto&&!opt.autoLook&&opt.looking)sideView(false,true);$('camera').value=opt.view},
+   period:input=>{sim.setPeriod(+input.value);$('now').textContent=clock(sim.time);ui.update()},
+   mist:input=>opt.mist=input.checked,
    drops:input=>rain(input.checked),
    snow:input=>{opt.snow=input.checked;if(opt.snow){opt.rain=false;$('drops').checked=false}},
    minimap:input=>{opt.minimap=input.checked},
@@ -243,5 +271,5 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  });
  window.addEventListener('resize',refresh);
  document.addEventListener('fullscreenchange',refresh);
- return {release,begin,pause,sideView}
+ return {release,begin,pause,sideView,updateInspection}
 }

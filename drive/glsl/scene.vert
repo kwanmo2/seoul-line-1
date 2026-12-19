@@ -14,6 +14,7 @@ uniform float sOrigin,doors,clockSec,gripSway;
 uniform vec4 body;
 uniform vec2 reaction,walk;
 out vec3 nWorld,pWorld;
+out vec3 passengerLocal;
 out vec3 trackLocal,trackDir;
 out vec4 base;
 out vec2 tex;
@@ -40,7 +41,7 @@ void main(){
  tex=uvS.xy;
  base=color;
  chain=uvS.z;
- leafSide=0.;
+ leafSide=0.;passengerLocal=vec3(0.);
  if(mode==7){
     vec3 r=normalize(cross(tieAxis.xyz,vec3(0.,1.,0.)));
     mat3 axes=mat3(r,cross(r,tieAxis.xyz),-tieAxis.xyz);
@@ -68,6 +69,8 @@ void main(){
        }
        chain+=dot(xyz-transform[3].xyz,along);
     }else if(mode==3){
+       passengerLocal=position;
+       leafSide=float(m);
        m=30;
        base.rgb*=body.rgb;
        base.w*=body.w;
@@ -84,12 +87,23 @@ void main(){
        if(dot(walk,walk)>.00001){
           float leg=1.-smoothstep(.49,.84,position.y);
           float signLeg=smoothstep(-.052,.052,position.z)*2.-1.;
-          float angle=signLeg*walk.x*.39*leg;
+          if(leafSide==33.)leg=0.;
+          float angle=signLeg*walk.x*.34*leg;
           mat2 hip=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
           q.xy=hip*(q.xy-vec2(0.,.83))+vec2(0.,.83);
           n.xy=hip*n.xy;
           q.y+=.084*max(0.,walk.y*signLeg)*leg;
-          q.x+=.046*walk.y*smoothstep(.8,1.4,position.y);
+          // Counter-rotate the shoulders. Keep the tote and free wrist together.
+          float arm=smoothstep(.125,.235,abs(position.z))*smoothstep(.55,.88,position.y);
+          float swing=walk.x*signLeg*arm*(leafSide==30.?.19:.072);
+          if(leafSide==33.)swing=.19*walk.x;
+          mat2 shoulder=mat2(cos(swing),-sin(swing),sin(swing),cos(swing));
+          q.xy=shoulder*(q.xy-vec2(0.,1.32))+vec2(0.,1.32);
+          n.xy=shoulder*n.xy;
+          float twist=.088*walk.x*smoothstep(.8,1.24,position.y);
+          mat2 torso=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
+          q.xz=torso*q.xz;n.xz=torso*n.xz;
+          q.x+=.035*walk.y*smoothstep(.8,1.4,position.y);
           q.z+=.031*walk.x*smoothstep(.43,1.24,position.y);
        }
        q.x+=.0045*breath+.008*sin(t*.54)*smoothstep(.4,1.74,q.y);

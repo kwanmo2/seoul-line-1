@@ -25,6 +25,7 @@ export class Run {
  }
  reset(index=0,short=false) {
    if(!Number.isInteger(index)||index<0||index>=this.stops.length-1)throw RangeError('출발역');
+   this.stops=this.route.stations;this.scheduleShift=0;
    const current=this.stops[index];
    this.startIndex=index;this.idx=index+1;this.stopsMade=[];
    this.shortTrip=short;this.finishIndex=endOfTrip(this.route,index,short);
@@ -36,6 +37,7 @@ export class Run {
    this.open=0;this.paused=false;this.state='ready';
    this.thisTrip=0;this.recordStart=this.time;this.announced=false;this.penalty=0;
    this.assistUsed=false;this.ebUsed=false;this.wasAuto=false;
+   if(this.route.line===1&&this.period)this.shiftClock((this.period-19)*3600);
    this.events('reset');
  }
  // Scenic starts are advanced using the same controller and grade as a normal
@@ -53,6 +55,27 @@ export class Run {
    }finally{this.events=notify}
    this.events('preview')
  }
+ // Rebase the entire timetable for a continuing trip, including late arrivals.
+ continueAt(earliest){
+   if(this.route.line!==1)return;
+   const shift=Math.max(0,Math.ceil(earliest)-this.startTime);
+   if(!shift)return;
+   this.shiftClock(shift)
+ }
+ setPeriod(hour){
+   const delta=(hour-(this.period||19))*3600;
+   this.period=hour;
+   if(this.route.line===1)this.shiftClock(delta)
+ }
+ shiftClock(shift){
+   this.scheduleShift+=shift;
+   this.startTime+=shift;
+   this.time+=shift;this.recordStart+=shift;
+   for(const stop of this.stopsMade){stop.at+=shift;stop.due+=shift}
+   const later=value=>clock(stamp(value)+this.scheduleShift);
+   this.stops=this.route.stations.map(o=>({...o,arrival:later(o.arrival),departure:later(o.departure)}))
+ }
+ get departureDue(){return stamp(this.route.stations[this.idx].departure)+this.scheduleShift}
  get firstDisplayed(){return windowStart(this.stops,this.idx,this.finishIndex,this.startIndex)}
  get here(){return this.stops[this.idx-1]}
  get target(){return this.stops[this.idx]}
@@ -62,8 +85,9 @@ export class Run {
  get kph(){return this.v*3.6}
  // SFX and rendering share one sample. Compressing a station dwell must
  // not make another train jump across the windscreen.
+ get trafficTime(){return this.time-this.skippedWait-this.scheduleShift}
  get passing(){
-   const t=this.time-this.skippedWait;
+   const t=this.trafficTime;
    const old=this.previousTraffic;
    if(old&&old.t===t&&old.route===this.route&&old.s===this.s)return old.trains;
    let trains;
@@ -78,7 +102,7 @@ export class Run {
    return trains
  }
  get otherDistance(){return this.passing[0]?.distance??1e4}
- get due(){return stamp(this.target.arrival)}
+ get due(){return stamp(this.route.stations[this.idx].arrival)+this.scheduleShift}
  get minimumDwell(){return this.route.line===1?exchangeDuration:3}
  get waiting(){return ['aligned','opening','dwell','closing'].includes(this.state)}
  get complete(){return this.state==='complete'}
@@ -209,7 +233,7 @@ export class Run {
      if(this.timer>=4.12){
        // Fast boarding skips the remaining wait on the timetable too.
        if(!this.realDwell&&(this.assist||this.auto)){
-         const skip=Math.max(0,stamp(this.target.departure)-this.time);
+         const skip=Math.max(0,this.departureDue-this.time);
          this.skippedWait+=skip;this.time+=skip;
        }
        this.open=this.notch=this.request=0;this.idx++;
@@ -238,7 +262,7 @@ export class Run {
    this.overspeed=v>limit+.45;
    if(this.overspeed)this.penalty+=dt*.33;
    if(this.auto){
-     const legTime=this.due-stamp(this.here.departure);
+     const legTime=stamp(this.route.stations[this.idx].arrival)-stamp(this.route.stations[this.idx-1].departure);
      const remainingTime=Math.max(1,legTime-this.thisTrip);
      // Solve a trapezoidal speed profile robust to mid-run manual takeover.
      let target=this.leg/legTime*1.2;
@@ -293,6 +317,6 @@ export class Run {
  get dwellGoal(){
    if(!this.realDwell)return exchangeDuration;
    const arrival=this.stopsMade.at(-1)?.at??this.time;
-   return Math.max(exchangeDuration,stamp(this.target.departure)-arrival-6.72)
+   return Math.max(exchangeDuration,this.departureDue-arrival-6.72)
  }
 }

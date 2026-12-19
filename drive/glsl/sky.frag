@@ -4,7 +4,7 @@ in vec2 tex;
 uniform vec3 forward,rightAxis,vertical,sun;
 uniform vec2 aperture;
 uniform sampler2D sky;
-uniform float inside,snow;
+uniform float inside,snow,night,evening,mist;
 out vec4 pixel;
 #include <atmosphere>
 // Decode a Cycles HDR panorama tone-mapped for this exposure.
@@ -21,5 +21,9 @@ void main(){
  color+=vec3(1.,.641,.317)*(.105*e+min(.191,.00018/(rad*rad+.00029)));
  color=mix(color,vec3(1.,1.,.994),1.-smoothstep(.005,.009,rad));
  color=winterVeil(rd,color);
+ float horizon=exp(-max(0.,rd.y)*4.);
+ color=mix(color,color*vec3(1.,.64,.61)+vec3(.23,.074,.009)*horizon,evening);
+ color=mix(color,vec3(.014,.035,.105)+horizon*vec3(.115,.102,.108)+.052*color,night);
+ color=mix(color,mix(vec3(.79,.81,.82),vec3(.14,.15,.21),night),.79*mist);
  pixel=vec4(color,1.);
 }

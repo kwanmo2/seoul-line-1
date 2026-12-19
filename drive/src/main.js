@@ -8,6 +8,7 @@ import {loadAssets} from './assets.js';
 import {inTunnel,guideDeparture,routeLabel} from './services.js';
 import {Sound} from './audio.js';
 import {$,initIcons,interfaceFor,routeImage} from './ui.js';
+import {sightMarker} from './sights.js';
 import {doorCamera} from './door-camera.js';
 import {controls} from './controls.js';
 
@@ -57,7 +58,7 @@ async function start(){
  const sound=new Sound(data);
  const ui=interfaceFor(sim,opt,sound,routes);
  const monitor=doorCamera(sim,opt);
- const r=createRenderer(canvas,service,data,opt,route,monitor.frame);
+ const r=createRenderer(canvas,service,data,opt,route,monitor.frame,sightMarker($('sight')));
  await r.warmup(sim.s,p=>status(sim.here.name+'역 선로 준비 중',.62+p*.33));
  let last=0,lastUI=0,dirty=true,doneAt=0,freeze=false,badFrames=0;
  let wiping=0,rateAccumulator=0,frameCount=0,fps=0;
@@ -81,7 +82,8 @@ async function start(){
     sound.event(name,sim);
     if(name==='complete'){actions.release();doneAt=performance.now()+1270}
     if(name==='arrival'||name==='mode'&&sim.waiting){
-       if(sim.auto&&opt.autoLook)actions.sideView(true,true);
+       actions.updateInspection();
+       if(sim.auto&&opt.autoLook&&opt.view!==4)actions.sideView(true,true);
        else if(opt.looking)actions.sideView(false,true)
     }
     if(name==='closed'&&opt.looking)actions.sideView(false,true);
@@ -101,7 +103,7 @@ async function start(){
     last=now;
     if(!sim.paused){
       if(sim.state==='ready'||sim.state==='missed'||sim.complete)opt.idle+=dt;
-      sim.tick(dt);
+      sim.tick(dt);actions.updateInspection();
       opt.rainAge+=dt;
       if(opt.snow)opt.snowTime+=Math.min(.12,dt);
       if(wiping>0){

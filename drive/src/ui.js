@@ -129,6 +129,11 @@ export function interfaceFor(sim,opt,sound,routes){
     put('driveLength',route+'  '+((last.s-first.s)/1000).toFixed(1)+' km');
     const n=stops.length-1-+origin.value;
     put('consist',n+'회 정차  ·  '+carCount(r)+'량  ·  '+(r.train||2392)+' 열차');
+    const scenic=r.line===1?r:routes.find(o=>o.line===1);
+    for(const btn of document.querySelectorAll('[data-scenic]')){
+       btn.dataset.service=routes.indexOf(scenic);
+       btn.dataset.reverse=String(!!scenic.outbound)
+    }
     $('reverseTrip').hidden=r.line!==1;
     if(r.line===1)put('reverseTrip','⇄  '+routes.find(other=>other.line===1&&other!==r).label+'으로 변경');
     $('launch').dataset.start=first.s;$('launch').dataset.service=index;
@@ -158,7 +163,7 @@ export function interfaceFor(sim,opt,sound,routes){
  }
  selector.addEventListener('change',()=>choose(+selector.value));
  origin.addEventListener('change',preview);
- for(const button of document.querySelectorAll('[data-scenic]'))button.dataset.service=routes.findIndex(r=>r.line===1);
+
  choose(service());
  $('marks').innerHTML='<i></i>'.repeat(12);
  put('cmRule','±'+preciseCm+' cm');put('timeRule','±'+onTimeSeconds+'초');

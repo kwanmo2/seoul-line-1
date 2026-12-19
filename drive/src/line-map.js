@@ -1,3 +1,4 @@
+import {sights} from './sights.js';
 import {alignment} from './path.js';
 import {onDismiss} from './ui.js';
 import {stationFinder,mapCalls} from './stop-search.js';
@@ -92,9 +93,10 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
           return pts
        }),closed);
        corridor={blocks:layer(west.buildings.map(b=>b[3]),true),
-          rails:layer(west.yard.map(r=>r[1]),false),platforms:layer(west.platforms,true)}
+          drives:layer(west.homeDrives,false),rails:layer(west.yard.map(r=>r[1]),false),platforms:layer(west.platforms,true)}
     }
     c.save();c.fillStyle='#27414e';c.fill(corridor.blocks);
+    c.strokeStyle='#56706d';c.lineWidth=Math.max(1,3*z);c.stroke(corridor.drives);
     c.strokeStyle='#71899b';c.lineWidth=Math.max(1,.6/z);c.stroke(corridor.rails);
     c.fillStyle='#4d7ba0';c.fill(corridor.platforms);c.restore()
  }
@@ -374,6 +376,35 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
        const n=exitSigns(c,roads.detail.gates,screen,unit,blocked,overlaps);
        id('exitKey').hidden=unit<.409;
        large.dataset.exits=String(n)
+    }
+    // Reserve space after stations but before the general place names.
+    if(route.line===1)for(const site of sights){
+       const [u,v]=screen(mapPoint(axis,site.center[0],-site.center[2]));
+       if(u<5||v<5||u>w-5||v>h-5)continue;
+       const label=small?(site.key==='hometown'?'현대홈타운':'우리아이들병원'):site.name;
+       c.font='700 '+(small?10:13)+'px RailKR, sans-serif';
+       const tw=c.measureText(label).width+8,th=small?15:20;
+       if(!overlaps(u-4,v-4,8,8)){
+          dot(c,u,v,5,'#102030');dot(c,u,v,3.6,site.color);
+          blocked.push([u-4,v-4,8,8])
+       }
+       const gap=tw/2+7;
+       const choices=[[0,16],[gap,0],[-gap,0],[0,-16],[gap,14],[-gap,14]];
+       if(!small)for(const dy of [33,-33,52,-52]){
+          choices.push([0,dy],[-gap,dy],[gap,dy])
+       }
+       for(const [dx,dy] of choices){
+          const box=[u+dx-tw/2,v+dy-th/2,tw,th];
+          if(overlaps(...box))continue;
+          if(Math.abs(dy)>20){
+             c.beginPath();c.moveTo(u,v+Math.sign(dy)*6);
+             c.lineTo(u+dx*.8,v+dy-Math.sign(dy)*9);
+             c.strokeStyle=site.color;c.lineWidth=1;c.stroke()
+          }
+          c.lineWidth=3.5;c.strokeStyle='#0a202b';c.strokeText(label,u+dx,v+dy);
+          c.fillStyle=site.color;c.fillText(label,u+dx,v+dy);
+          blocked.push(box);break
+       }
     }
     // Secondary OSM names are admitted after station names and controls.
     // Their positions, thresholds and bearings refer to the actual geometry.

@@ -457,6 +457,38 @@ function island(r,lo,hi,lower,upper,id,detail,belongs){
 }
 // Enclosed pedestrian spans and the upper storeys of the larger stations.
 // Built once per section, above the catenary and platform canopies.
+function approachHall(r,stop,lo,hi,belongs){
+ const island=doorSide(stop)<0;
+ const style={
+    144:[18,1.58,0x375480],143:[24,.54,0x346a89],141:[12,1.12,0x294975],
+    140:[15,1.55,0x08734c],139:[12,2.7,0x283e68]
+ }[stop.id];
+ const [spacing,rise,color]=style;
+ for(let s=lo+7,n=0;s<hi-3;s+=spacing,n++){
+    if(!belongs(s))continue;
+    const mid=r.a.frame(s).op/2,w=island?12:9.8;
+    const at=(x,h)=>r.pos(s,mid+x,h);
+    const top=x=>6.96+rise*(1-(stop.id===139?x*x/(w*w):Math.abs(x)/w));
+    for(let i=-4;i<4;i++){
+       const x=w*i/4,next=x+w/4;
+       r.b.beam(at(x,top(x)),at(next,top(next)),.19,color,M.metal);
+       if(stop.id===141||stop.id===140)
+          r.b.beam(at(x,i%2?6.55:top(x)),at(next,i%2?top(next):6.55),.111,steel,M.metal)
+    }
+    r.box(s,mid,6.55,2*w,.19,.22,color,M.metal);
+    for(const side of [-1,1]){
+       const x=mid+w*side;
+       r.box(s,x,3.87,.26,6.41,.25,color,M.metal);
+       r.box(s,x,5.18,.46,.14,.46,0xffefcc,M.light)
+    }
+    if(n%2===0){
+       const x=island?mid:4.66;
+       for(const dx of [-1.48,1.48])r.box(s,x+dx,5.62,.062,1.84,.061,iron,M.metal);
+       r.box(s,x,4.27,4.19,.85,.17,black,M.metal);
+       r.face(s-.092,x,4.27,4.08,.79,white,M.display,r.tiles['way'+stop.id])
+    }
+ }
+}
 function concourse(r,stop,belongs,id){
  const [offset,width,depth,floors]={
     144:[-61,45,16,1],143:[-126,53,27,1],
@@ -467,6 +499,15 @@ function concourse(r,stop,belongs,id){
  const center=width>80?width*.22:0;
  const box=(x,h,w,y,z,color,m=M.concrete)=>r.box(s,center+x,h,w,y,z,color,m);
  box(0,10.45,width,1.15,depth,0x948d84);
+ if(stop.id===141){
+    for(const x of [-12,12,36]){
+       box(x,6.33,4.6,7.36,7.3,0x466678,M.glass);
+       for(const dx of [-2.3,0,2.3])box(x+dx,6.33,.18,7.52,7.44,0xbac4cc,M.metal);
+       for(const y of [4.1,6.7,9.1])box(x,y,4.88,.17,7.57,0x244e80,M.metal)
+    }
+    for(let x=-51;x<52;x+=6)for(const sign of [-1,1])
+       r.b.beam(r.pos(s+sign*11.72,center+x,11),r.pos(s+sign*11.72,center+x+3,14.5),.25,steel,M.metal)
+ }
  for(const side of [-1,1]){
     box(side*(width/2-3),4.45,2.6,11,depth*.6,0xaaa79d);
     box(side*(width/2-3),9.43,6,1.1,depth*.8,0xaba99e)
@@ -487,7 +528,10 @@ export function platform(r,from,to,lo,hi,id,detail){
  const belongs=s=>s>=from&&s<to;
  const stop=stationAt(r,id),edge=doorSide(stop),style=profile(r,id);
  const hub=style.form==='twin'||style.form==='junction';
- if(r.a.data.line===1&&stop.id!==142)concourse(r,stop,belongs,id);
+ if(r.a.data.line===1&&stop.id!==142){
+    approachHall(r,stop,lo,hi,belongs);
+    concourse(r,stop,belongs,id)
+ }
  const mark=Math.min(stop.s+4.15,hi-2.35);
  if(belongs(mark)){
     const height=halfScreen(r,id)?3.279:2.888;

@@ -3,12 +3,13 @@ precision highp float;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
 in vec3 nWorld,pWorld;
+in vec3 passengerLocal;
 in vec3 trackLocal,trackDir;
 in vec4 base,shadowCoord;
 in vec2 tex;
 in float chain;
 in vec3 lineEnvironment;
-uniform float platformEdge;
+uniform float platformEdge,night,evening,mist;
 uniform vec4 portalClip;
 uniform float portalLevel;
 flat in int matID;
@@ -147,7 +148,10 @@ void main(){
     vec3 air=airLight(-V);
     float frosting=smoothstep(.087,.37,t.g+.09*t.b)*(1.-smoothstep(.02,.84,tex.y));
     treeColor=mix(treeColor,vec3(.83,.88,.927),snow*(.054+.765*frosting));
-    pixel=vec4(mix(treeColor,air,1.-exp(-dist*humidity())),canopy?smoothstep(.179,.706,t.a):1.);
+    vec3 foliage=mix(treeColor,air,1.-exp(-dist*humidity()));
+    foliage*=mix(vec3(1.),vec3(.15,.21,.29),night);
+    foliage=mix(foliage,mix(vec3(.79,.81,.82),vec3(.14,.15,.21),night),mist*(1.-exp(-.008*dist)));
+    pixel=vec4(foliage,canopy?smoothstep(.179,.706,t.a):1.);
     return;
  }
  if(m==12){pixel=vec4(hanRiver(P,V,dist),1.);return;}
@@ -269,6 +273,32 @@ void main(){
     emission=.92;
  }else if(m==30){
     rough=.758;specular=.023;
+    if(lineOne>.5){
+       // Each of the three meshes has its own head centre and coat length.
+       vec3 head=leafSide==31.?vec3(.064,1.647,.005):
+          leafSide==32.?vec3(-.096,1.513,-.017):vec3(-.077,1.563,-.045);
+       vec3 q=passengerLocal-head;
+       float y=passengerLocal.y;
+       vec3 ink=vec3(.136,.144,.18);
+       vec3 leather=mix(vec3(.25,.166,.135),ink,step(col.r,col.b));
+       if((leafSide==33.&&y<.62)||(leafSide==31.&&passengerLocal.x<-.165&&y>.83))col=leather;
+       else if(q.y>-.146){
+          float fringe=.028+.55*q.x-.36*abs(q.z)+.105*q.z;
+          vec3 skin=vec3(.94,.737,.593);
+          vec3 hair=mix(ink,vec3(.28,.187,.15),step(.63,col.r));
+          col=mix(skin,hair,smoothstep(fringe-.006,fringe+.003,q.y));
+          if(q.x>.052){
+             float eyeDist=length(vec2(abs(q.z)-.041,q.y-.002)*vec2(1.35,1.));
+             col=mix(ink,col,smoothstep(.009,.014,eyeDist));
+             float smile=length(vec2(max(0.,abs(q.z)-.019),q.y+.047-.2*abs(q.z)));
+             col=mix(vec3(.53,.25,.22),col,smoothstep(.002,.006,smile));
+          }
+       }else if(leafSide==30.&&y<.78&&y>.61&&abs(passengerLocal.z)>.18)col=leather;
+       else if(y<.128)col=mix(ink,vec3(.83,.81,.77),1.-step(.043,y));
+       else if(y<(leafSide==32.?.54:.74))col=mix(ink,col,.21);
+       else if(q.y>-.219&&abs(q.z)<.17)col=mix(col,vec3(.97,.87,.73),.63);
+       else if(abs(q.z)<.007&&q.x>.06)col*=.54;
+    }
  }else if(m==32){
     rough=.477;specular=.022;
     float soil=texture(surfaces,vec3(P.xz*2.446,1.)).g;
@@ -442,5 +472,26 @@ void main(){
  float fog=1.-exp(-dist*mix(humidity(),.00409,inside));
  air=mix(air,vec3(.058,.083,.096),inside);
  graded=mix(graded,air,fog);
+ float outdoor=1.-inside;
+ if(m!=6&&m!=24&&m!=72&&m!=17&&m!=47){
+    graded*=mix(vec3(1.),vec3(1.08,.81,.69),evening*outdoor);
+    float pool=exp(-.07*abs(P.y-eye.y))*exp(-.026*dist);
+    graded*=mix(vec3(1.),vec3(.161,.213,.331)+.53*pool,night*outdoor);
+    if(night>.0&&(m==8||m==9||m==33)){
+       float suite=hash(floor(tex));
+       vec2 pane=abs(fract(tex)-.5);
+       if(suite>.56&&pane.x<.35&&pane.y<.286)
+          graded+=vec3(.85,.62,.37)*suite*(1.-smoothstep(.24,.8,max(deriv.x,deriv.y)));
+    }
+    if(night>.0&&(m==10||m==73||m==19)){
+       vec2 grid=vec2((P.x+P.z)*.38,P.y*.32);
+       float room=fract(sin(dot(floor(grid),vec2(47.2,13.7)))*4267.);
+       vec2 frame=abs(fract(grid)-.5);
+       if(room>.56&&frame.x<.39&&frame.y<.32)
+          graded+=vec3(.81,.59,.32)*(.5+.41*room);
+    }
+ }
+ vec3 veil=mix(vec3(.79,.81,.82),vec3(.14,.15,.21),night);
+ graded=mix(graded,veil,mist*outdoor*(1.-exp(-.008*dist)));
  pixel=vec4(graded,alpha);
 }

@@ -22,6 +22,7 @@
 
 - 외부 전동차는 311000호대를 참고한 자체 제작 모델입니다. 차체 길이와 출입문 위치는 기존 엔진에 맞췄습니다.
 - [구일역 구조](https://k-raildex.com/stations/stn-guil/)와 [상하층 승강장 배치](https://m.namu.moe/w/구일역)를 참고했습니다. 선로 전환 경사와 교각, 계단탑은 게임용 모형입니다.
+- [개봉 현대홈타운 2단지](https://www.openstreetmap.org/way/565082140)의 건물 위치·높이와 부대시설은 아래 OpenStreetMap 자료를 사용했습니다. [단지 방문 후기](https://kbland.kr/se/otd/559428)의 외관 설명을 참고해 배색을 구성했습니다. 단지명과 병원명은 가독성을 위해 옥상에도 표시합니다.
 - [우리아이들병원 위치](https://www.woorisoa.co.kr/location.view), [삼전솔하임 외관](https://hogangnono.com/apt/1aMe1), [OpenStreetMap 건물 윤곽](https://www.openstreetmap.org/way/468404266)을 참고했습니다. 외부 사진은 게임에 포함하지 않았습니다.
 - [1호선 안내방송 9개](assets/drive/speech/line-one.json)는 Supertonic 3의 한국어 F1과 영어 M1로 합성한 창작 방송입니다. 공식 방송이나 특정 성우의 복제 음성이 아닙니다. [생성 스크립트](scripts/generate-line-one-pa.py)는 아래와 같은 도구를 사용합니다.
 - 열차, 구일역 철교, 병원의 장면 바로 가기 이미지는 게임에서 직접 캡처했습니다.

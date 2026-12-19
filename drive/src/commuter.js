@@ -1,3 +1,4 @@
+import {forecourt} from './forecourt.js';
 import {Builder,M} from './mesh.js';
 import {side,up} from './path.js';
 import {carPitch,doorOffsets,eyeSetback} from './consist.js';
@@ -21,8 +22,8 @@ export function leaves(sign,j){
  for(const d of centres)addLeaf((x,y,z,w,h,l,c)=>b.box([x,y,-z],w,h,l,c,M.metal),sign,j,d);
  return b
 }
-export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false){
- const b=new Builder(),silver=0xc7ced4,ink=0x172832,blue=0x174c9b,red=0xd23847;
+export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false,express=false){
+ const b=new Builder(),silver=0xc7ced4,ink=0x172832,blue=express?0xb8243a:0x174c9b,red=express?0xf1a746:0xd23847;
  const L=carPitch-.27;
  const box=(x,y,d,w,h,l,c,m=M.metal)=>b.box([x,y,-d],w,h,l,c,m);
  const start=cab?1.35:.12,mid=(start+L)/2;
@@ -53,6 +54,7 @@ export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false)
  }
  for(const sign of [-1,1]){
     const x=sign*1.55;
+    if(express)b.card([sign*1.582,3.12,-mid],1.54,.36,[0,0,-sign],up,0xffffff,M.display,tiles.express);
     box(x,3.54,mid,.035,.163,L-start,blue);
     // Leave a full-height gap in the wall and paint at every doorway.
     let from=start;
@@ -110,17 +112,18 @@ export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false)
        for(const x of [.855,1.074])b.pipe([sign*x,1.525,-.03],[sign*x,1.525,.063],.081,0xfff1be,M.light,16,true)
     }
     box(0,.788,.086,.61,.31,.46,0x26292e);
-    b.card([0,3.206,-.171],1.08,.242,side,up,0xffffff,M.led,inbound?(tiles.led인천행||tiles.led영등포행):(tiles.led오류동행||tiles.led영등포행));
+    b.card([0,3.206,-.171],1.08,.242,side,up,0xffffff,M.led,express?tiles.express:inbound?(tiles.led인천행||tiles.led영등포행):(tiles.led오류동행||tiles.led영등포행));
     b.card([0,1.514,.027],.918,.194,side,up,0xffffff,M.sign,tiles.korail)
  }
  return b
 }
 
 // OSM way 468404266, the 16-storey Samjeon Solheim building.
-export const hospitalSite={center:[18358,8.11,5472.92],right:[-.273,0,-.962],front:[.962,0,-.273]};
+export {hospitalSite} from './sights.js';
 export function hospital(tiles){
  const b=new Builder(),stone=0xb9c1c9,glass=0x33485a,frame=0x495260;
  const box=(x,y,z,w,h,d,c,m=M.metal)=>b.box([x,y,z],w,h,d,c,m);
+ forecourt(b,false,tiles);
  box(0,5.95,0,33,11.9,10,0x253640);
  box(0,32.6,0,32.5,41.4,9.94,stone,M.concrete);
  for(const sign of [-1,1]){
@@ -148,6 +151,13 @@ export function hospital(tiles){
     for(const x of [-15.9,15.9])b.pipe([x,.1,sign*4.86],[x,12,sign*4.86],.54,frame,M.metal,12,true)
  }
  box(0,53.32,0,33.5,.52,10.91,stone);
+ // A double-sided rooftop sign stays visible above the neighbouring shops.
+ box(0,57.57,0,32.8,4.98,.69,0x254257);
+ for(const sign of [-1,1]){
+    box(6*sign,54.38,0,.45,2,.49,frame);
+    b.card([0,57.57,.37*sign],32.5,4.76,[sign,0,0],up,0xffffff,M.display,tiles.hospital);
+    box(0,55.13,0,32.84,.18,.77,0x62c6ea,M.light)
+ }
  // Entrance glazing, sliding leaves, mullions and pavement.
  box(1,.09,7.25,35,.18,5.3,0x929491,M.concrete);
  box(2,1.64,5.32,6.72,3.16,.26,0x202f3d);

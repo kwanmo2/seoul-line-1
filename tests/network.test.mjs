@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import network from '../drive/data/network.json' with {type:'json'};
 import streets from '../drive/data/streets.json' with {type:'json'};
 import short from '../drive/data/route.json' with {type:'json'};
+import {lineOne,westbound} from '../drive/src/line-one.js';
 import {mapAlignment,mapPoint,miniFrame} from '../drive/src/line-map.js';
 import {mapCalls} from '../drive/src/stop-search.js';
 import {Run,stamp} from '../drive/src/sim.js';
@@ -275,8 +276,12 @@ test('full sign sheets pack without shared pixels or missing stop art',()=>{
   const ctx=new Proxy({},{get(t,k){return k==='canvas'?t:()=>ctx}});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   try{
-    for(const r of [short,...services]){
+    for(const r of [short,...services,lineOne(),westbound()]){
       const {tiles}=signAtlas(r);
+      if(r.line===1){
+         assert.ok(tiles.hometown&&tiles.hospital);
+         for(let n=201;n<=211;n++)assert.ok(tiles['block'+n])
+      }
       for(let i=0;i<r.stations.length;i++)for(const prefix of ['name','other','local','exit','carNext','green','clock','returnClock'])assert.ok(tiles[prefix+i]);
       const used=[];
       for(const [l,b,r,t] of new Set(Object.values(tiles))){

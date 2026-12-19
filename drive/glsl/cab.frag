@@ -4,7 +4,7 @@ in vec3 p,N;
 in vec2 tex;
 in vec4 base;
 flat in int tag;
-uniform sampler2D dayDesk,nightDesk,meter;
+uniform sampler2D dayDesk,nightDesk,meter,labels;
 uniform float dark,station,glint,speed,lit,shake;
 out vec4 pixel;
 void main(){
@@ -21,6 +21,7 @@ void main(){
    c+=vec3(.066,.041,.024)*(1.-dark)*lit*smoothstep(.16,1.28,p.x);
    c*=1.-.52*smoothstep(.451,.543,abs(uv.x-.5));
    c*=1.-.68*smoothstep(.467,.511,abs(uv.y-.5));
+ }else if(tag==7){c=texture(labels,tex).rgb;
  }else if(tag==17){
     c=texture(meter,tex).rgb;
     c*=1.-.02*cos(1821.*tex.y);

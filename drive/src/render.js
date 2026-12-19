@@ -1,4 +1,8 @@
 import {exchangeTime,walkAt,rider,exchangeDuration} from './boarding.js';
+import {expressCars} from './junction.js';
+import {nearbySight} from './sights.js';
+import {streetLife} from './forecourt.js';
+import {homeSigns} from './hometown.js';
 import {commuter,leaves,tailShift,hospital,hospitalSite} from './commuter.js';
 import {mat4,vec3,vec4} from 'gl-matrix';
 import {clamp,smooth} from './sim.js';
@@ -6,7 +10,7 @@ import {alignment,landscapePlan,sub,vadd,side,up,forward,unit,cross,rand,deg} fr
 import {model,Builder,M,frustum} from './mesh.js';
 import {automobile,metropolis,districtTraffic,prepareDistrict,plantingClearance} from './city.js';
 import {bridgeTraffic} from './river-roads.js';
-import {driver,pivot} from './cab.js';
+import {driver,pivot,korailDesk} from './cab.js';
 import {saloon,firstCarDoors,leafPlane} from './saloon.js';
 import {eyeSetback,doorOffset,doorOffsets,doorCentre,carPitch,screenLeaf} from './consist.js';
 import {passingConsist,destinationBoards} from './encounter.js';
@@ -143,7 +147,7 @@ function skylineLight(at=[167,78,-1306]){
  const proj=mat4.ortho(mat4.create(),-1840,1840,-518,904,15,7040);
  return viewMatrix(vadd(at,SUN,3540),SUN.map(a=>-a),up,proj)
 }
-export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
+export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSight){
  const g=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,
     powerPreference:'high-performance',desynchronized:false});
  if(!g)throw Error('이 기기에서 WebGL 2를 사용할 수 없습니다. Chrome 또는 Edge에서 그래픽 가속을 켜 주세요.');
@@ -177,7 +181,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
  const driverCab=model(g,data.cab),desk=driver(g);
  function lineOneMeshes(){
     if(route.line!==1)return null;
-    const meshes={lead:commuter(tiles,true).upload(g),back:commuter(tiles,true,true).upload(g),
+    const meshes={
+       express:commuter(tiles,true,false,false,false,true).upload(g),
+       trailer:commuter(tiles,false,false,false,false,true).upload(g),
+       desk:korailDesk(tiles).upload(g),homes:homeSigns(data.west,tiles).upload(g),lead:commuter(tiles,true).upload(g),back:commuter(tiles,true,true).upload(g),
        coach:commuter(tiles).upload(g),hospital:hospital(tiles).upload(g),
        tail:commuter(tiles,true,false,false,true).upload(g),
        openLead:commuter(tiles,true,false,true).upload(g),
@@ -438,16 +445,26 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     const roll=speedSway*(-curve*.272+.00136*sway);
     const half=(cabin?Math.max(.48,Math.min(1.05,.989/aspect)):throughDoor?Math.max(.474,Math.min(.89,.904/aspect)):portrait?.64:Math.max(.435,Math.min(.544,(cameraMode===0?.847:.811)/aspect)))*opt.zoom*lens;
     const offset=cabin?.09:0;
+    const site=!output&&!throughDoor&&!sim.waiting&&!sim.complete?nearbySight(route,s,k.p):null;
+    const focused=!!(site&&exterior&&opt.scenic===site.key);
     let lensPose=k;
     if(exterior){
        let eye=k.point(9,6,14),target=k.point(0,2,-5);
        if(sim.waiting||sim.complete){
           eye=k.point(viewing*5.83,3.02,-doorOffset+1.43);
           target=k.point(viewing*1.46,2.08,-doorOffset-.36)
-       }else if(opt.scenic==='hospital'&&s>3020&&s<3620){
+       }else if(focused&&site.key==='hometown'){
+          const slide=32*Math.sin((east-1465)*.0026);
+          eye=[20380-slide,150,5377-slide*.62];
+          target=[20496,45,5281]
+       }else if(focused){
           const {center,right,front}=hospitalSite;
-          eye=vadd(vadd(vadd(center,front,76),up,24),right,-19+(s-3100)*.048);
-          target=vadd(center,up,26)
+          eye=vadd(vadd(vadd(center,front,83),up,28),right,26*Math.sin((east-3490)*.0022));
+          target=vadd(center,up,28)
+       }else if(opt.scenic==='junction'&&east>3180&&east<4190){
+          const rail=(route.outbound||path).pose(east);
+          eye=rail.point(51,34,route.outbound?-63:63);
+          target=rail.point(9,1,route.outbound?24:-24)
        }else if(east>1960&&east<2490){
           const bridge=(route.outbound||path).pose(2196);
           eye=bridge.point(95,29,54);
@@ -460,6 +477,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     }
     const cam=cameras(aspect,exterior?opt.yaw:yaw,exterior?opt.pitch:pitch,exterior?0:roll,lensPose,{half,offset},[sway*.009*speedSway-(!cabin&&throughDoor?.713*viewing:.019),sin(s*.15)*.004*speedSway]);
     const {eye,VP,cabVP,aperture}=cam;
+    if(!output)markSight?.(site,VP,focused);
     // The fixed side lens sees only the immediate platform. Don't advance
     // or evict any of the driver's streaming jobs for this second pass.
     const visible=output?[-2,-1,0,1].map(d=>section(Math.floor(s/SECTION)+d,true)):makeParts(s,exterior||Math.abs(yaw)>40);
@@ -478,7 +496,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
     const river=!output&&show&&quality>0&&!!riverSpan(route,s,267);
     const clip=threshold?[threshold.p[0],threshold.p[2],threshold.f[0]*gate.direction,threshold.f[2]*gate.direction]:[0,0,0,0];
     // Driver eye adapts gradually to the portal. The near lighting retains headlight detail.
-    const uniforms={eye,VP,projectOrigin:[0,0,0],portalClip:clip,portalLevel:threshold?.p[1]||0,
+    const hour=stock?(sim.period||19):13;
+    const uniforms={evening:hour===19?1:0,night:hour===22?1:0,mist:opt.mist?1:0,eye,VP,projectOrigin:[0,0,0],portalClip:clip,portalLevel:threshold?.p[1]||0,
         carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+sim.idx],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
         shadows:4,shadowEnable:solar?1:0,platformEdge:edge,snow:opt.snow?1:0,wet:opt.rain?1:0,doors:0,
         lightExp:1+.76*smooth(3,46,depth)-.38*station*inside,
@@ -487,9 +506,21 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
         gateLeft:tiles.pushL,gateRight:tiles.pushR,tilesMirror:9,glassMirror:13,
         platformReflections:0,trainReflection:0,nearPlatform:0,areaDepth:15,areaVP:ID};
     const actors=[];
+    if(stock&&Math.abs(east-1465)<1460)
+       actors.push([stock.homes,2,ID,route.outbound?route.mirror-1465:1465]);
     if(stock&&Math.abs(east-3500)<1460){
        const {center,right,front}=hospitalSite;
        actors.push([stock.hospital,2,basis(right,up,front,center),route.outbound?route.mirror-3500:3500])
+    }
+    const roadCar=(type,p,r,f)=>actors.push([moving[type],2,basis(r,up,f,p),-600]);
+    function walker(i,p,r,f,angle,phase){
+       const t=basis(r,up,f,p),{kind,body}=rider({id:117},i);
+       mat4.rotateY(t,t,angle);
+       actors.push([cast[kind][0],3,t,-600,body,0,null,[.75*sin(phase),cos(phase)]])
+    }
+    if(stock&&!output)for(const location of [1465,3500]){
+       if(Math.abs(east-location)>480)continue;
+       streetLife(location===1465,elapsed,roadCar,walker,roadCar)
     }
     if(exterior){
        let nose=path.at(s+eyeSetback);
@@ -574,6 +605,13 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
           if(j===0&&y-s<232)actors.push([boardsFor(train),2,t,y])
        }
     }
+    if(stock&&!output){
+       for(const {j,tail,d,p,r,u,f} of expressCars(route.outbound||path,sim.trafficTime,east)){
+          const y=route.outbound?route.mirror-d:d;
+          if(y<s-(exterior?350:70)||y>s+660)continue;
+          actors.push([j&&!tail?stock.trailer:stock.express,2,basis(r,u,f,p),y])
+       }
+    }
     const span=riverSpan(route,s,523);
     if(!output)bridgeTraffic(path,elapsed,s,(car,p,r,u,f)=>{
        actors.push([moving[car],2,basis(r,u,f,p),p[3]])
@@ -586,7 +624,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
           actors.push([moving[car],2,basis(r,cross(f,r),f,p),-600])
        };
        if(!extra||span?.name==='잠실철교')traffic(elapsed,eye,driver);
-       if(extra)extra.traffic(elapsed,eye,driver)
+       if(extra)extra.traffic(elapsed,eye,driver,stock&&!output?walker:null)
     }
     for(const human of people){
        const delta=human.s-s;
@@ -606,6 +644,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
           // Use the rigid saloon frame inside. Once clear of the train,
           // follow the curved platform instead of the departing carriage.
           function passenger(station,identity,boarding,seconds,onTrain){
+             const {kind,body,scale,present}=rider(identity,bay,sim.period);
+             if(!present)return;
              const move=walkAt(seconds,bay,boarding);
              const nearTrain=move.across<1.79;
              if(nearTrain&&!showInside)return;
@@ -622,7 +662,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
              const t=basis(frame.r,frame.u,frame.f.map(v=>-v),p);
              const dir=boarding?-edge:edge;
              mat4.rotateY(t,t,(dir<0?Math.PI:0)+move.turn*dir);
-             const {kind,body}=rider(identity,bay);
+             mat4.scale(t,t,[scale,scale,scale]);
              const lod=Math.abs(at-s)<12&&quality>0?2:0;
              const sway=nearTrain?[sim.ride.lean*.7,sim.ride.bag]:null;
              actors.push([cast[kind][lod],3,t,at,body,0,sway,[move.step,move.lift]])
@@ -787,8 +827,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor){
       }
       const glint=.08+Math.pow(.5+.5*cos((s-.51)*.52359878),4);
       const lit=(1.-station*.8)*(1.-dark)*(.94-.7*smooth(1.3,0,Math.abs(s%36-12)));
-      cab.use({VP:cabVP,transform:ID,mode:0,dayDesk:5,nightDesk:6,meter:7,dark,station,glint,lit});
-      driverCab.draw();
+      cab.use({VP:cabVP,transform:ID,mode:stock?1:0,labels:2,dayDesk:5,nightDesk:6,meter:7,dark:hour===22?1:dark,station,glint,lit});
+      (stock?.desk||driverCab).draw();
       cab.set('mode',1);desk.live.draw();desk.frame.draw();
       cab.set('transform',desk.speed.matrix(-136+clamp(sim.kph,0,120)*2.27));desk.speed.mesh.draw();
       cab.set('transform',desk.brake.matrix(-133+sim.brake*93.1));desk.brake.mesh.draw();

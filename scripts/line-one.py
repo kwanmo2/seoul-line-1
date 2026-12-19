@@ -120,6 +120,9 @@ for k,(t,c) in w.items():
  floors=int(num(t,'building:levels',([15,7,4][typ] if p.area>300 else 2+int(k)%3)))
  height=num(t,'height',round(floors*[3,3.9,3.3][typ],1))
  if dist>max(285,min(1200,height*16)) or height<2:continue
+ # Hyundai Hometown 2, inside OSM residential way 565082140.
+ if 252227181<=int(k)<=252227191:
+  geo.setdefault('hometown',{})[t['name']]=len(geo['buildings'])
  if k=='468404266':geo['hospitalIndex']=len(geo['buildings'])
  geo['buildings'].append([typ,floors,height,flat(orient(p).exterior)[:-2],8.1,round(dist)])
 # Omit street fragments crossing the rail reserve at grade.
@@ -130,6 +133,9 @@ for lanes,rank,bridge,d,pts in geo['roads']:
  for seg in sh.get_parts(LineString(np.reshape(pts,(-1,2))).difference(mask)):
   if seg.length>4:roads.append([lanes,rank,bridge,d,flat(seg)])
 geo['roads']=roads
+# Internal drives, court and playgrounds of Hyundai Hometown 2.
+geo['homeDrives']=[flat(shape(str(i))) for i in (252225432,*range(252225447,252225455))]
+geo['homeYards']=[flat(shape(str(i)))[:-2] for i in (469044561,469044562,469046326,469046328)]
 # Additional platform polygons for the detailed map.
 geo['platforms']=[flat(shape(k)) for k,(t,c) in w.items() if t.get('railway')=='platform' and len(c)>3 and shape(k).distance(line)<80]
 print({k:len(v) if isinstance(v,list) else v for k,v in geo.items()})

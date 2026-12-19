@@ -178,6 +178,37 @@ export function cabShell(){
  partition(frame);
  return frame
 }
+// Recessed instrument bank in the same tilted plane as the live TCMS and needles.
+export function korailDesk(tiles){
+ const b=new Builder(),normal=[0,-sin,cos];
+ const box=(x,z,w,h,d,c,depth=0)=>b.box(p(x,z,depth),w,h,d,c,M.metal,side,high,normal);
+ const plate=(x,z,w,h,uv)=>b.card(p(x,z,-.036),w,h,side,high,0xffffff,M.sign,uv);
+ box(0,-.18,2.37,.58,.235,0x263c51,.135);
+ box(0,.106,2.37,.032,.26,0x16212a,.115);
+ box(0,.088,2.36,.009,.025,0x4382c3,-.005);
+ box(-.363,-.002,.339,.194,.04,blk);
+ box(-.097,.01,.148,.17,.041,0x111922);
+ plate(.099,0,.19,.19,tiles.velocity);
+ plate(.307,.0085,.17,.17,tiles.pressure);
+ plate(-.723,.039,.296,.047,tiles.fleet);
+ for(const sign of [-1,1]){
+    for(let i=0;i<8;i++){
+       const x=sign*(.585+i*.05);
+       box(x,-.035,.036,.054,.052,blk);
+       box(x,-.035,.028,.032,.039,i===0?0xd83d36:i<3?0xdba74f:0x8297a7,-.021)
+    }
+    for(let j=0;j<9;j++)box(sign*.468,.063-.014*j,.084,.006,.035,blk);
+    for(const x of [.556,1.02])for(const z of [-.09,.065])
+       b.pipe(p(sign*x,z,-.017),p(sign*x,z,-.021),.006,silver,M.metal,8,true)
+ }
+ b.box([0,-.732,-.864],2.36,.091,.528,0x344958,M.metal);
+ for(const x of [-.39,.39]){
+    b.box([x,-.675,-.764],.158,.039,.232,blk,M.metal);
+    b.pipe([x,-.666,-.764],[x,-.542,-.78],.019,silver,M.metal,12,true);
+    b.pipe([x-.068,-.543,-.78],[x+.068,-.543,-.78],.032,blk,M.metal,16,true)
+ }
+ return b
+}
 export function driver(gl){
  const frame=cabShell(),live=new Builder(),wiper=new Builder(),blade=new Builder();
  const card=(x,z,w,h,d,uv)=>live.card(p(x,z,d),w,h,side,high,0xffffff,M.display,uv);

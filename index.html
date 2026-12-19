@@ -237,7 +237,9 @@ body{--scene-one:url('drive/art/train.jpg');--scene-west:url('drive/art/bridge.j
 #loading[data-scene="one"]{--opening:var(--scene-one)}
 .lineOneShots,#boarding .examples{margin-bottom:1em}
 .lineOneShots [data-scenic=train]{--still:var(--scene-one)}
+.lineOneShots [data-scenic=hometown]{--still:url('drive/art/hometown.jpg')}
 .lineOneShots [data-scenic=bridge]{--still:url('drive/art/bridge.jpg')}
+.lineOneShots [data-scenic=junction]{--still:url('drive/art/guro-junction.jpg')}
 .lineOneShots [data-scenic=hospital]{--still:url('drive/art/hospital.jpg')}
 .lineOneShots button{--still:linear-gradient(135deg,#366ca7,#172f57);font-size:.95em}
 .examples,.toolrow{gap:.76em}
@@ -487,6 +489,21 @@ dialog:not(.complete) .stop-row{font-size:.92em}
  background:linear-gradient(180deg,#030d18a6,rgba(0,7,13,.2) 12%,transparent 23% 72%,#02091185)
 }
 #hud button{pointer-events:auto}
+#sight{position:absolute;transform:translate(-50%,-100%);border:1px solid var(--accent);border-radius:9px;background:#0a1b29ef;color:#fff;box-shadow:0 3px 14px #00152855;gap:.65em;padding:.52em .85em;text-align:left;white-space:nowrap;font-size:clamp(12px,1vw,17px)}
+#sight:hover,#sight:focus-visible{background:#183a4a;outline:2px solid #fff}
+#sight span{display:grid;gap:.18em}
+#sight b{font-size:1.1em;font-weight:800}
+#sight small{font-size:.91em;color:var(--accent);font-weight:700}
+#sight i{width:1.7em;height:1.7em;display:grid;place-items:center;background:var(--accent);color:#102330;border-radius:50%}
+#sight i:before{content:'';width:.94em;height:1em;background:currentColor;clip-path:polygon(0 100%,0 22%,46% 22%,46% 0,100% 0,100% 100%,58% 100%,58% 73%,40% 73%,40% 100%)}
+#sight[data-site=hospital] i:before{clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
+#sight:not(.pinned):after{content:'';position:absolute;top:100%;left:50%;width:2px;height:1.2em;background:var(--accent);box-shadow:0 0 3px #000}
+#sight:not(.pinned):before{content:'';position:absolute;top:calc(100% + 1.1em);left:calc(50% - 4px);width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #132536}
+@media(max-width:660px){
+ .examples.lineOneShots{display:grid;grid-template-columns:1fr 1fr}
+ .examples.lineOneShots button{aspect-ratio:1.85;width:100%}
+ #sight{font-size:11px;padding:.44em .6em}
+}
 #top,#lower{position:absolute;left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between}
 #top{top:var(--top);align-items:flex-start}
 #lower{bottom:var(--bottom);align-items:flex-end}
@@ -1367,6 +1384,7 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
         <button id="miniQueue" aria-label="재생 목록 열기" aria-controls="musicDialog" aria-haspopup="dialog" title="재생 목록 (J)" data-icon="queue"></button>
       </div>
     </aside>
+    <button id="sight" data-do="sight" hidden><i aria-hidden="true"></i><span><b></b><small></small></span></button>
     <div id="toast" class="glass" role="status" aria-live="polite"></div>
     <button id="doorCam" data-do="doorCamera" aria-label="출입문 화면 확대" title="객실 크게 보기 · Q 키로 복귀" hidden>
       <span class="camTag">객실 <b>CAM</b></span><span data-icon="full"></span>
@@ -1540,8 +1558,10 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
         <h3>1호선 외부 시점 <span>X로 운전실 복귀</span></h3>
         <div class="examples lineOneShots">
           <button data-scenic="train" data-start="420"><span data-icon="play"></span>1호선 전동차</button>
-          <button data-scenic="bridge" data-start="2050"><span data-icon="play"></span>구일역 철교</button>
-          <button data-scenic="hospital" data-start="3100"><span data-icon="play"></span>우리아이들병원</button>
+          <button data-scenic="hometown" data-west="4440" data-start="1330"><span data-icon="play"></span>개봉 현대홈타운</button>
+          <button data-scenic="bridge" data-west="3710" data-start="2050"><span data-icon="play"></span>구일역 철교</button>
+          <button data-scenic="junction" data-west="2190" data-start="3220"><span data-icon="play"></span>구로 분기선 · 급행</button>
+          <button data-scenic="hospital" data-west="2220" data-start="3100"><span data-icon="play"></span>우리아이들병원</button>
         </div>
         <h3>2호선 장면 <span>자동 운전으로 시작</span></h3>
         <div class="examples">
@@ -1617,9 +1637,12 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
         <label for="framing">운전실 앞창<small>G 키로 주행 중에도 변경할 수 있습니다.</small></label>
         <select id="framing"><option value="0">표준 시야</option><option value="1" selected>넓은 시야</option><option value="2">창틀 전체</option></select>
         <label for="doorMonitor">직접 운전 중 객실 화면<small>정차하면 출입문을 작게 보여줍니다. 화면을 누르면 확대됩니다.</small></label><input type="checkbox" id="doorMonitor" checked>
-        <label for="autoLook">자동 운전 중 승강장 보기<small>정차하면 문이 열리는 쪽을 보고 출발할 때 복귀합니다.</small></label><input type="checkbox" id="autoLook" checked>
-        <label for="snow">눈 내리는 날<small>눈과 빗방울을 모두 끄면 맑은 날씨로 바뀝니다.</small></label><input type="checkbox" id="snow" checked>
-        <label for="drops">유리 빗방울</label><input type="checkbox" id="drops">
+        <label for="autoLook">자동 운전 중 승강장 보기<small>운전실에서 정차하면 출입문을 보여 줍니다. 직접 선택한 외부·객실 시점은 유지됩니다.</small></label><input type="checkbox" id="autoLook" checked>
+        <label for="period">1호선 시간대<small>시간표와 승하차 인원이 함께 바뀝니다.</small></label>
+        <select id="period"><option value="8">출근 · 혼잡</option><option value="13">낮 · 보통</option><option value="19" selected>노을 · 혼잡</option><option value="22">야간 · 여유</option></select>
+        <label for="mist">안개</label><input type="checkbox" id="mist">
+        <label for="snow">눈 내리는 날<small>눈과 비, 안개를 모두 끄면 맑아집니다.</small></label><input type="checkbox" id="snow" checked>
+        <label for="drops">비 · 자동 와이퍼</label><input type="checkbox" id="drops">
         <label for="minimap">미니맵<small>N 키로 전체 노선도를 열 수 있습니다.</small></label><input type="checkbox" id="minimap" checked>
         <label for="shake">흔들림과 모션 블러</label><input type="checkbox" id="shake" checked>
       </div>
@@ -1798,6 +1821,6 @@ THE SOFTWARE.</pre></details>
     <button class="primary" id="nextTrip" data-do="continueTrip" hidden>다음 운행<span id="nextGoal"></span><span data-icon="arrow"></span></button>
   </footer>
 </dialog>
-<script src="play.js?v=f6740826f159"></script>
+<script src="play.js?v=c8e83c8caa93"></script>
 </body>
 </html>

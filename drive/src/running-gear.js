@@ -55,6 +55,12 @@ export class RunningGear{
     if(this.s!==null&&s>this.s&&s-this.s<10&&v>.45){
       for(let i=0;i<(rate>=4?2:4);i++){
         const offset=axles[i],index=Math.round((s-offset)/25);
+        if(sim.route?.line===1){
+           // Crossing nose and check rail, measured in the bridge reference frame.
+           const joints=sim.route.outbound?[sim.route.mirror-4068,sim.route.mirror-4065]:[3259,3262];
+           for(const d of joints)if(this.s<d+offset&&s>=d+offset)
+              play('joint',(.18+.21*speed)*(i<2?1:.38)/Math.sqrt(rate),sim.route.outbound?.32:-.32,.69+i*.06)
+        }
         const seam=25*index+offset+1.61*Math.sin(index*45.37);
         if(seam<=this.s||seam>s)continue;
         const strength=.68+.32*Math.cos(index*7.18);

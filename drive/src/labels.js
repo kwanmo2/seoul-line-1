@@ -357,6 +357,41 @@ export function signAtlas(route){
     })
  }
  if(route.line===1){
+    for(const brake of [false,true]){
+       sign(brake?'pressure':'velocity',320,320,'#121e28',(t,b,d)=>{
+          d(160,160,157,'#81909a');d(160,160,150,'#07131d');
+          for(let n=0;n<=60;n++){
+             const a=(-136+n*4.54)*Math.PI/180,x=Math.sin(a),y=-Math.cos(a);
+             const ink=n>49?'#ff8659':'#dcf4f6';
+             for(let i=n%5?133:122;i<144;i+=2)d(160+x*i,160+y*i,n%5?1.6:2.45,ink);
+             if(n%5===0)t(brake?n/5:n*2,160+x*103,160+y*103,19,ink)
+          }
+          t(brake?'BC   ×100 kPa':'km/h',160,211,18,'#93bdca')
+       })
+    }
+    sign('fleet',600,96,'#164285',(t,b)=>{
+       b(0,0,16,96,'#ef4345');t('KORAIL    311000   •   1호선',305,46,43,'#ffffff')
+    });
+    for(const [id,caption] of [[144,'오류동  ·  나가는 곳 ↑'],[143,'개봉  ·  나가는 곳 ↑'],[141,'경인선   ↗   경부선'],[140,'②   갈아타는 곳  ↑'],[139,'영등포  ·  기차 타는 곳 ↑']]){
+       sign('way'+id,480,92,id===140?'#08734c':'#142f51',(t,b)=>{
+          b(0,85,480,7,'#ffc742');t(caption,240,42,42,'#fff','center',458)
+       })
+    }
+    sign('express',320,76,'#9b1728',t=>t('급행  EXPRESS',160,36,41,'#fff'));
+    sign('hometown',600,96,'#134d49',(t,b)=>{
+       b(0,88,600,8,'#efbc68');
+       t('개봉 현대홈타운',300,44,69,'#fff','center',552)
+    });
+    for(let n=201;n<=211;n++)sign('block'+n,144,174,'#d9d9d5',(t,b)=>{
+       b(30,11,84,5,'#b26960');
+       t('HYUNDAI',72,42,25,'#26635a','center',129,900);
+       t('현대홈타운',72,73,23,'#26635a');
+       t(String(n),72,125,63,'#253c53')
+    });
+    sign('pharmacy',364,70,'#176a64',(t,b)=>{
+       b(22,27,42,14,'#fff');b(36,13,14,42,'#fff');
+       t('약  국',210,34,54,'#fff','center',220)
+    });
     sign('hospital',960,140,'#273445',(t,b,d)=>{
        for(const [i,col] of ['#f29d39','#dae853','#66bade'].entries()){
           d(58+i*34,39,13,col);b(45+i*34,58,26,43,col)

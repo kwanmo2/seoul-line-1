@@ -1,5 +1,6 @@
 import {trails,vergeCheck} from './greenways.js';
 import {riverRoads,throughLanes,streetWidth} from './river-roads.js';
+import {hometown} from './hometown.js';
 import {skyline,openSpan,specialBlock,primeCenter} from './landmarks.js';
 import {Builder,M,tint} from './mesh.js';
 import {vadd,sub,side,up,cross,len,unit,rand,railwayClearance,clearanceIndex} from './path.js';
@@ -143,12 +144,13 @@ function envelope(b,a,z,edge,n,H,count,kind,blank,color,seed,distance){
  if(!apartment&&H>15)facade(.5,step*1.35,edge,.38,1.25,.56,accent,3)
 }
 function* cityBuildings(b,trim,geo){
+ const custom=new Set(Object.values(geo.hometown||{}).map(i=>geo.buildings[i]));
  const rng=rand(703);
  let budget=0;
  for(const entry of geo.buildings){
     let [type,levels,height,verts,alt,range]=entry;
     // The detailed Solheim model replaces this footprint in the Line 1 district.
-    if(entry===geo.buildings[geo.hospitalIndex])continue;
+    if(entry===geo.buildings[geo.hospitalIndex]||custom.has(entry))continue;
     const anchor=specialBlock(geo,verts,height);
     if(anchor===175320352){type=2;levels=11;height=50.94}
     else if(anchor)continue;
@@ -452,7 +454,7 @@ function roads(b,list,tree,clear,bank){
 // Existing road polylines are also the lane centre references. Walk arc
 // length along each polyline, keeping tyre bottoms just above its surface.
 export function districtTraffic(roads,extended=false,bank=null){
- const rng=rand(50617),flows=[];
+ const rng=rand(50617),flows=[],walkers=[];
  for(const street of roads){
     const [lanes,mode,bridge,range]=street,pts=street.at(-1);
     const z=extended?roadLevel(mode,bridge,range)+.01:streetAlt(mode)+.416;
@@ -470,6 +472,11 @@ export function districtTraffic(roads,extended=false,bank=null){
     if(length<94||!extended&&!legs.some(k=>Math.abs(k.p[0])<334&&k.p[2]<-1105&&k.p[2]>-1799))continue;
     const lane=(extended?districtWidth(lanes):streetWidth(lanes))*.5/lanes;
     for(const side of [-1,1]){
+       if(extended&&!bridge&&range<170&&mode<2){
+          const count=Math.ceil(length/48);
+          for(let j=0;j<count;j++)walkers.push({legs,side,length,lane:districtWidth(lanes)*.5+.86,
+             phase:length*(j+.22)/count,speed:1.02+(j%4)*.12,id:walkers.length})
+       }
        const n=Math.ceil(length/rng(32,58)),speed=rng(7.35,13.84);
        for(let j=0;j<n;j++)flows.push({legs,side,lane,length,speed,phase:length*(j+rng(.046,.88))/n,car:rng(0,4)|0})
     }
@@ -488,7 +495,17 @@ export function districtTraffic(roads,extended=false,bank=null){
     for(let j=0;j<n;j++)flows.push({legs,length,speed,side:1,lane:0,bank:true,
         phase:length*(j+rng(.176,.83))/n,car:rng(0,4)|0})
  }
- return (clock,eye,visit)=>{
+ return (clock,eye,visit,walk)=>{
+   if(walk)for(const a of walkers){
+      const d=(a.phase+a.speed*clock)%a.length,t=a.side>0?d:a.length-d;
+      const leg=a.legs.find(o=>o.until>=t);
+      if(!leg)continue;
+      const {p,r,f,s,until}=leg;
+      const at=vadd(vadd(p,f,t-until+s),r,a.side*a.lane);
+      if(Math.hypot(at[0]-eye[0],at[2]-eye[2])>135)continue;
+      at[1]=8.12;
+      walk(a.id,at,r.map(v=>-a.side*v),f.map(v=>a.side*v),-Math.PI/2,d*4.9)
+   }
    for(const a of flows){
       const dist=(a.phase+a.speed*clock)%a.length;
       const t=a.side>0?dist:a.length-dist;
@@ -741,7 +758,7 @@ export function* prepareDistrict(g,geo,clear,canPlant=plantingClearance(clear,[]
  let ready=false;
  try{
     const parts=[districtGround(b,geo,tree,clear),skyline(b,geo),trails(b,geo),yardScenery(b,geo.yard,clear,!!geo.dome),
-        mappedStreets(b,trim,geo.roads,tree,clear),cityBuildings(b,trim,geo)];
+        mappedStreets(b,trim,geo.roads,tree,clear),hometown(b,trim,geo,tree),cityBuildings(b,trim,geo)];
     for(const steps of parts){
        while(!steps.next().done){
           yield;

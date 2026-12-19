@@ -1,3 +1,4 @@
+import {junction} from './junction.js';
 import {guilBridge} from './guil.js';
 import {riverSpan} from './services.js';
 import {steel} from './track.js';
@@ -39,13 +40,16 @@ export class Strip{
    this.b.quad(a.point(x1+a.op*other,y),a.point(x2+a.op*other,y+lift),b.point(x2+b.op*other,y+lift),b.point(x1+b.op*other,y),color,m,uv,ao)
  }
 }
+// The shared strip has already been converted to eastbound distances.
+// Reverse-route kilometres in the same numeric range are near Guro.
+const onGuilDeck=(a,s)=>a.data.line===1&&!a.data.outbound&&s>=1494&&s<3198;
 function way(r,from,to,detail){
  const {a}=r,rr=rand(from*1381+350);
  for(let s=from;s<to;s+=6){
     const t=s+6,under=a.under(s+3),stop=a.station(s+3)>=0;
     const mat=under?M.concrete:M.stone;
     // Formation and cross drains below rail level.
-    if(a.data.line===1&&s>=1494&&s<3198){
+    if(onGuilDeck(a,s)){
        guilBridge(r,s,t,detail,r.reverse);
        r.plane(s,t,-2.51,2.51,-.39,0x897964,M.stone);
        for(const q of [-1,1])steel(r,s,t,.751*q,0,detail);
@@ -247,7 +251,7 @@ function outside(r,from,to,detail){
    const t=s+6;
    if(a.under(s))continue;
    const env=a.station(s+3);
-   if(a.data.line===1&&s>=1494&&s<3198){
+   if(onGuilDeck(a,s)){
       if(s%36===0&&env<0){
          r.box(s,-2.61,3.32,.157,6.66,.157,zinc,M.metal);
          r.box(s,-1.21,6.11,3.12,.1,.121,zinc,M.metal)
@@ -287,6 +291,10 @@ function outside(r,from,to,detail){
    r.plane(s,t,-7.18,2.76,-.425,0x766958,1);
    for(const q of [-1,1]){
      const o=q<0?1:0;
+     if(a.data.line===1){
+        const east=a.data.outbound?a.data.mirror-t:s;
+        if(q===(a.data.outbound?-1:1)&&east>=3216&&east<3432)continue
+     }
      // Pre-cast shoulder, steel trough cover, and cable risers.
      r.slab(s,t,q*1.854,-.184,.61,.39,0xa79e91,1,o,.88,14);
      r.slab(s,t,q*1.849,.054,.648,.093,0xbbb6ac,M.duct,o,.97,14);
@@ -384,7 +392,9 @@ function outside(r,from,to,detail){
    }
    // Keep a clear sightline to the suspended station board. The entrance
    // truss carries the contact wires through this last short span.
-   if(s%36===12&&env<0&&a.depth(s)<-13&&a.station(s+10)<0&&a.station(s-5)<0)gantry(r,s,detail);
+   const east=a.data.outbound?a.data.mirror-s:s;
+   const turnout=a.data.line===1&&east>=3216&&east<3340;
+   if(!turnout&&s%36===12&&env<0&&a.depth(s)<-13&&a.station(s+10)<0&&a.station(s-5)<0)gantry(r,s,detail);
    if(a.data.outside?env<0&&s%486===42:[42,576,1344,1860,2244].includes(s))signal(r,s+1,a.depth(s)>-120);
  }
 }
@@ -394,7 +404,7 @@ function wires(r,from,to,detail){
    const t=s+6,darkRun=a.depth(s)>=-12;
    for(let o=0;o<2;o++){
      const z=s=>.164*Math.sin((s-12)*Math.PI/36),sag=s=>5.94+.134*Math.cos((s-12)*Math.PI/18);
-     if(o&&a.data.line===1&&s>=1494&&s<3198)continue;
+     if(o&&onGuilDeck(a,s))continue;
      let k=r.pos(s,z(s),5.136,o),end=r.pos(t,z(t),5.136,o);
      b.beam(k,end,darkRun?.064:.024,darkRun?0x756953:0x443e35,M.wire,darkRun?.095:.022,null,1,false);
      if(!darkRun){
@@ -610,6 +620,15 @@ export function* prepareSection(path,tiles,start,detail){
     if(hi<to)fn(r,hi,to,detail)
  }
  build(way);yield;
+ if(path.data.line===1){
+    if(outbound){
+       const shared=new Strip(b,outbound,tiles),first=b.n;
+       shared.reverse=true;
+       junction(shared,mirror-to,mirror-start,detail);
+       for(let i=first;i<b.n;i++)b.f[i*8+5]=mirror-b.f[i*8+5]
+    }else junction(r,start,to,detail);
+    yield
+ }
  build(outside);yield;
  tunnel(r,start,to,detail);yield;
  build(wires);yield;
