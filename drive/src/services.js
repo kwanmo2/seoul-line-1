@@ -26,7 +26,7 @@ export function guideDeparture(routes,hash){
 }
 export function departureFor(routes,current,station){
  // Prefer this service, but offer the return leg at a branch terminus.
- const order=[current,...routes.filter(r=>r.cars&&r.cars===current.cars),...routes.slice(1)];
+ const order=[current,...routes.filter(r=>current.express&&r.express),...routes.filter(r=>r.cars&&r.cars===current.cars),...routes.slice(1)];
  for(const route of order){
     const index=route.stations.findIndex(o=>o.id===station.id);
     if(index>=0&&index<route.stations.length-1)return [routes.indexOf(route),index]

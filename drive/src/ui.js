@@ -1,4 +1,5 @@
 import {doorText,carCount,routeLabel,routeName,codeOf,windowStart,departureFor,connectingTrip} from './services.js';
+import {authority} from './operations.js';
 import {clock,clamp,formatMetres,label} from './sim.js';
 import {centimetres,preciseCm,onTimeSeconds} from './evaluation.js';
 import {firstDrive} from './first-drive.js';
@@ -129,20 +130,20 @@ export function interfaceFor(sim,opt,sound,routes){
     put('driveLength',route+'  '+((last.s-first.s)/1000).toFixed(1)+' km');
     const n=stops.length-1-+origin.value;
     put('consist',n+'회 정차  ·  '+carCount(r)+'량  ·  '+(r.train||2392)+' 열차');
-    const scenic=r.line===1?r:routes.find(o=>o.line===1);
+    const scenic=r.local|| (r.line===1?r:routes.find(o=>o.line===1));
     for(const btn of document.querySelectorAll('[data-scenic]')){
        btn.dataset.service=routes.indexOf(scenic);
        btn.dataset.reverse=String(!!scenic.outbound)
     }
     $('reverseTrip').hidden=r.line!==1;
-    if(r.line===1)put('reverseTrip','⇄  '+routes.find(other=>other.line===1&&other!==r).label+'으로 변경');
+    if(r.line===1)put('reverseTrip','⇄  '+routes.find(other=>other.line===1&&other!==r&&!!other.express===!!r.express).label+'으로 변경');
     $('launch').dataset.start=first.s;$('launch').dataset.service=index;
     $('map').innerHTML=stops.slice(base,base+(r.line===1?6:5)).map((o,i)=>{
        const a=i+base;
        return '<button '+(a===stops.length-1?'disabled':'data-start="'+o.s+'" data-service="'+index+'"')+
          (o===first?' class="current"':'')+'><span></span><span>'+codeOf(o)+'</span><b>'+o.name+'</b><small>'+o.level+'</small><time>'+(o===first?o.departure:o.arrival)+'</time></button>'
     }).join('');
-    put('courseHint',r.line===1?'방향을 바꾼 뒤 새 운행을 누르거나, 원하는 출발역을 누르세요.':(stops.length>5?'출발역 목록에서 전 구간을 선택할 수 있습니다. ':'')+'역을 누르면 그 역에서 새로 출발합니다.')
+    put('courseHint',r.express?'구일역 통과 · 구로 분기기 자동 전환 · 양방향 급행':r.line===1?'방향을 바꾼 뒤 새 운행을 누르거나, 원하는 출발역을 누르세요.':(stops.length>5?'출발역 목록에서 전 구간을 선택할 수 있습니다. ':'')+'역을 누르면 그 역에서 새로 출발합니다.')
  }
  function choose(index,station=0){
     selector.value=index;origin.replaceChildren();
@@ -151,7 +152,7 @@ export function interfaceFor(sim,opt,sound,routes){
  }
  $('reverseTrip').addEventListener('click',()=>{
     const current=routes[+selector.value],station=current.stations[+origin.value];
-    const reverse=routes.findIndex(other=>other.line===1&&other!==current);
+    const reverse=routes.findIndex(other=>other.line===1&&other!==current&&!!other.express===!!current.express);
     const same=routes[reverse].stations.slice(0,-1).findIndex(o=>o.id===station.id);
     choose(reverse,Math.max(0,same))
  });
@@ -193,6 +194,18 @@ export function interfaceFor(sim,opt,sound,routes){
    const hold=waiting||s.complete;
    const control=auto||s.assisting?s.notch:s.request;
    const base=s.firstDisplayed;
+   const one=s.route.line===1;
+   $('authority').hidden=!one;
+   $('master').hidden=!one||opt.view!==2;
+   $('master').value=control;
+   $('master').disabled=hold;
+   if(one){
+      const {mark,aspect}=authority(s);
+      const lamp=s.tripped?'red':aspect;
+      $('authority').dataset.lamp=lamp;
+      const title=s.tripped?'ATS 비상':s.warning?'과속':{red:'정지',yellow:'주의',green:'진행'}[lamp];
+      put('aspect',(s.route.express?'급행 · ':'')+title+(mark?' '+Math.ceil(mark-s.s)+' m':''))
+   }
    const key=[service(),idx,state,auto,s.assist,s.rate,control,s.assisting,s.limit,s.zone,sound.enabled,opt.view,!!document.fullscreenElement,!!s.overspeed,s.timer>=s.minimumDwell].join('/');
    if(key!==previous){
      previous=key;

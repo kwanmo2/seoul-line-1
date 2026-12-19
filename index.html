@@ -1327,6 +1327,15 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
   #quick [data-do=menu] span:last-child{display:none}
   #quick [data-do=menu]{width:2.52em;padding:0}
 }
+
+body[data-line="1"] #toast{top:calc(var(--top) + 8em)}
+#authority{position:absolute;left:50%;transform:translateX(-50%);top:4.6em;display:flex;align-items:center;gap:.58em;padding:.38em .72em;font-size:.88em;font-weight:700;white-space:nowrap;pointer-events:auto}
+#authority i{width:.78em;height:.78em;border-radius:50%;background:currentColor;box-shadow:0 0 .66em;color:#6effbb}
+#authority[data-lamp=red] i{color:#ff5356}
+#authority[data-lamp=yellow] i{color:#ffce53}
+#authority button{padding:.28em .54em;background:#ffffff20;border-radius:.33em}
+#master{position:absolute;left:13em;bottom:0;width:10em;accent-color:#63efc4;pointer-events:auto;cursor:ew-resize}
+@media(max-width:760px){#authority{top:8em;left:auto;right:1em;transform:none}#master{left:1em;bottom:12em}}
 </style>
 </head>
 <body style="--opening:url('drive/art/BlueHour.webp');--panorama:url('drive/art/Homeward.webp');--scene-outer:url('drive/art/outer.webp');--scene-seongsu:url('drive/art/seongsu.webp');--scene-sinseol:url('drive/art/sinseol.webp');--scene-sinjeong:url('drive/art/sinjeong.webp');--scene-kkachi:url('drive/art/kkachi.webp')">
@@ -1344,6 +1353,7 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
           <span data-icon="clock"></span><time id="scheduled"></time><span id="margin"></span><button data-do="routes" id="routePick" title="노선 선택 (L)"><span data-icon="route"></span>노선 선택</button>
         </div>
       </div>
+      <div id="authority" class="glass" hidden><i></i><span id="aspect"></span><button data-do="horn" title="경적 (K)">경적</button></div>
       <div id="route" aria-label="운행 경로"></div>
       <nav id="quick" class="glass" aria-label="빠른 설정">
         <button data-do="rate" title="주행 배속 (T)" aria-label="주행 배속"><span id="rate">1×</span></button>
@@ -1402,6 +1412,7 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
           <span data-icon="wave"></span><span>승차감</span><b id="satisfaction"></b><span id="motion"></span>
           <i><i id="comfortFill"></i></i>
         </div>
+        <input id="master" type="range" min="-8" max="4" step="1" value="0" aria-label="마스콘 제동 및 가속" title="마스콘 · 왼쪽 제동 / 오른쪽 가속">
         <div id="driveMode"><span id="pilotLamp"></span><span id="pilot">정차 보조</span><i></i><span id="area">강변 고가</span></div>
         <div id="speedBox">
           <svg id="dial" viewBox="0 0 180 144" aria-hidden="true"></svg>
@@ -1628,6 +1639,9 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
     </section>
     <section id="settings" hidden>
       <div class="config">
+        <label for="fleet">1호선 차량</label><select id="fleet"><option value="modern">311000 · 후기형</option><option value="early">311000 · 초기형</option></select>
+        <label for="exercise">1호선 돌발 상황<small>선택 후 운행을 계속하면 적용됩니다.</small></label>
+        <select id="exercise"><option value="normal">정상 운행</option><option value="delay">선행 열차 지연</option><option value="door">출입문 재개폐</option><option value="storm">기상 악화</option></select>
         <label for="assist">정차 보조<small>속도 조절, 역 제동, 출입문 개폐 보조</small></label><input type="checkbox" id="assist" checked>
         <label for="dwell">시간표에 맞춰 정차<small>해제하면 자동으로 문을 닫을 때 남은 대기 시간을 건너뜁니다.</small></label><input type="checkbox" id="dwell" checked>
         <label for="quality">그래픽 품질</label>
@@ -1821,6 +1835,6 @@ THE SOFTWARE.</pre></details>
     <button class="primary" id="nextTrip" data-do="continueTrip" hidden>다음 운행<span id="nextGoal"></span><span data-icon="arrow"></span></button>
   </footer>
 </dialog>
-<script src="play.js?v=c8e83c8caa93"></script>
+<script src="play.js?v=decb7f1472b2"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  const keys={
    KeyW:'power',ArrowUp:'power',KeyS:'brake',ArrowDown:'brake',Space:'neutral',KeyE:'emergency',
    KeyA:'auto',KeyD:'door',KeyX:'exterior',KeyV:'view',KeyT:'rate',KeyR:'wiper',KeyB:'drops',
-   KeyJ:'music',KeyN:'chart',KeyL:'routes',KeyC:'straight',KeyQ:'side',KeyG:'framing',KeyH:'hud',KeyM:'audio',KeyF:'full',Escape:'pause',KeyP:'pause'
+   KeyK:'horn',KeyJ:'music',KeyN:'chart',KeyL:'routes',KeyC:'straight',KeyQ:'side',KeyG:'framing',KeyH:'hud',KeyM:'audio',KeyF:'full',Escape:'pause',KeyP:'pause'
  };
  let holdTimer=null,held=null,activeKey=null;
  const high=()=>document.fullscreenElement;
@@ -101,6 +101,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    if(name==='auto'||name==='power')ui.music.begin();
    if(['view','side','framing','doorCamera'].includes(name))finishInspection();
    switch(name){
+     case 'horn':sound.event('horn',sim);break;
      case 'power':sim.stepNotch(1);break;
      case 'brake':sim.stepNotch(-1);break;
      case 'neutral':sim.command(0);break;
@@ -217,6 +218,8 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)pause()
  });
  for(const [el,set] of Object.entries({
+   fleet:input=>sim.early=input.value==='early',
+   exercise:input=>{sim.exercise=input.value;sim.incident(input.value)},
    assist:input=>sim.assist=input.checked,
    dwell:input=>sim.realDwell=input.checked,
    quality:input=>{opt.quality=+input.value;opt.scale=1;opt.adaptive=false},
@@ -231,6 +234,9 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
    minimap:input=>{opt.minimap=input.checked},
    shake:input=>opt.shake=input.checked
  }))$(el).addEventListener('input',e=>{set(e.target);refresh()});
+ $('master').addEventListener('input',e=>{
+   gesture();sim.command(+e.target.value);refresh()
+ });
  function move(y,p){
    opt.yaw=opt.view===3?y-360*Math.floor((y+180)/360):clamp(y,-102,102);
    opt.pitch=opt.view===3?clamp(p,-61,68):clamp(p,-28,20)

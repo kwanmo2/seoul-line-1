@@ -207,6 +207,14 @@ export class Sound {
    }
    if(!this.enabled||!this.ctx||this.paused)return;
    switch(id){
+     case 'horn':
+        for(const hz of [311,392,466])for(let i=0;i<4;i++)
+           this.transient(i*.117,.52,hz,.074,'triangle',.08,hz*.988);
+        break;
+     case 'ats':case 'warning':
+        for(let i=0;i<(id==='ats'?5:2);i++)this.transient(i*.18,.22,1060,.094);
+        break;
+     case 'reopen':this.transient(0,.75,913,.095,'noise');break;
      case 'notch':this.strike(.39,.156);break;
      case 'mode':this.transient(0,.125,818,.049);break;
      case 'departure':
@@ -281,6 +289,7 @@ export class Sound {
     if(sim.route.line===1){
        const east=sim.route.outbound?sim.route.mirror-s:s;
        for(const lane of [0,1]){
+          if(sim.route.express&&!lane)continue;
           const distance=(expressFront(sim.trafficTime,east,lane)-east)*(lane?-1:1);
           const envelope=smooth(75,0,distance)*smooth(-35,20,distance+10*carPitch);
           pass=Math.max(pass,envelope*(lane?.28:.48))
@@ -321,14 +330,14 @@ export class Sound {
     const regen=brake*smooth(.9,4.6,v);
     const load=clamp(motor+.84*regen)*smooth(0,.42,v);
     const one=sim.route.line===1;
-    const hz=one?6.32*v+2.7*motor-1.85*regen:5.24*v+1.9*motor-1.14*regen;
+    const hz=one?(sim.early?5.48:6.32)*v+2.7*motor-1.85*regen:5.24*v+1.9*motor-1.14*regen;
     const sync=smooth(3.8,6.8,v),upper=smooth(7.65,10.24,v),slip=1+.002*Math.sin(t*14);
     set('motor',load*.046,Math.max(24,2*hz));
     set('drive',load*(.026+.011*regen),Math.max(36,6*hz));
     set('mesh',(.004*roll+.013*load)*tread,Math.max(48,40.61*v)*slip);
     if(one){
        // Asynchronous carrier, then fewer pulses per electrical cycle.
-       const order=v<7?21:v<12?15:v<17?9:6;
+       const order=sim.early?(v<9?27:12):v<7?21:v<12?15:v<17?9:6;
        set('inverter',load*(1-sync)*.036,(329+hz*8.5)*slip);
        set('sync',load*sync*(.027+.014*regen),Math.max(80,hz*order));
        set('whir',load*(.061+.037*sync),Math.max(153,hz*(regen>.1?8:10)));

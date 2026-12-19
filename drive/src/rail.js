@@ -293,7 +293,7 @@ function outside(r,from,to,detail){
      const o=q<0?1:0;
      if(a.data.line===1){
         const east=a.data.outbound?a.data.mirror-t:s;
-        if(q===(a.data.outbound?-1:1)&&east>=3216&&east<3432)continue
+        if(q===(a.data.outbound?-1:1)&&(east>=3216&&east<3432||east>=1320&&east<1494))continue
      }
      // Pre-cast shoulder, steel trough cover, and cable risers.
      r.slab(s,t,q*1.854,-.184,.61,.39,0xa79e91,1,o,.88,14);
@@ -393,9 +393,9 @@ function outside(r,from,to,detail){
    // Keep a clear sightline to the suspended station board. The entrance
    // truss carries the contact wires through this last short span.
    const east=a.data.outbound?a.data.mirror-s:s;
-   const turnout=a.data.line===1&&east>=3216&&east<3340;
+   const turnout=a.data.line===1&&(east>=3216&&east<3432||east>=1320&&east<1494);
    if(!turnout&&s%36===12&&env<0&&a.depth(s)<-13&&a.station(s+10)<0&&a.station(s-5)<0)gantry(r,s,detail);
-   if(a.data.outside?env<0&&s%486===42:[42,576,1344,1860,2244].includes(s))signal(r,s+1,a.depth(s)>-120);
+   if(a.data.line!==1&&(a.data.outside?env<0&&s%486===42:[42,576,1344,1860,2244].includes(s)))signal(r,s+1,a.depth(s)>-120);
  }
 }
 function wires(r,from,to,detail){

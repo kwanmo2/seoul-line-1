@@ -22,8 +22,8 @@ export function leaves(sign,j){
  for(const d of centres)addLeaf((x,y,z,w,h,l,c)=>b.box([x,y,-z],w,h,l,c,M.metal),sign,j,d);
  return b
 }
-export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false,express=false){
- const b=new Builder(),silver=0xc7ced4,ink=0x172832,blue=express?0xb8243a:0x174c9b,red=express?0xf1a746:0xd23847;
+export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false,express=false,early=false){
+ const b=new Builder(),silver=0xc7ced4,ink=0x172832,blue=express?0xb8243a:early?0x164274:0x174c9b,red=express?0xf1a746:0xd23847;
  const L=carPitch-.27;
  const box=(x,y,d,w,h,l,c,m=M.metal)=>b.box([x,y,-d],w,h,l,c,m);
  const start=cab?1.35:.12,mid=(start+L)/2;
@@ -104,6 +104,12 @@ export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false,
        prev=row
     }
     box(0,3.785,1.04,2.42,.13,.72,silver);
+    if(early){
+       box(0,1.85,-.021,2.81,.18,.097,0xbe353f);
+       box(0,2.54,-.035,.124,1.08,.093,0xacb4b7);
+       box(0,3.41,.03,2.63,.12,.35,0x1a3657);
+       for(const x of [-.41,.41])box(x,1.03,-.025,.46,.19,.12,0x364858,M.grate)
+    }
     for(const sign of [-1,1]){
        const a=sign*.016,z=sign*1.151;
        b.quad([a,2.04,-.022],[z,2.04,-.022],[z,3.05,-.166],[a,3.05,-.166],0x344e60,M.wind);

@@ -1,4 +1,5 @@
 import {exchangeTime,walkAt,rider,exchangeDuration} from './boarding.js';
+import {equipment,wayside} from './wayside.js';
 import {expressCars} from './junction.js';
 import {nearbySight} from './sights.js';
 import {streetLife} from './forecourt.js';
@@ -179,9 +180,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
  const radiance=field(g,11,640,288,data.irradiance);
  const dash=dashPainter();let meterTex;
  const driverCab=model(g,data.cab),desk=driver(g);
+ let active=null,drivePath=path,variant='falsefalse';
  function lineOneMeshes(){
     if(route.line!==1)return null;
-    const meshes={
+    const meshes={...equipment(g),
        express:commuter(tiles,true,false,false,false,true).upload(g),
        trailer:commuter(tiles,false,false,false,false,true).upload(g),
        desk:korailDesk(tiles).upload(g),homes:homeSigns(data.west,tiles).upload(g),lead:commuter(tiles,true).upload(g),back:commuter(tiles,true,true).upload(g),
@@ -296,7 +298,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
    route=next;path=alignment(next);atlas=labels;tiles=atlas.tiles;
    atlasTex=texture(g,2,atlas.canvas,{aniso:8});
    if(stock)for(const mesh of Object.values(stock))mesh.free();
-   stock=lineOneMeshes();
+   stock=lineOneMeshes();variant='falsefalse';
    room=saloon(g,tiles);
    people=passengers(path);footprints=makeFeet();
    drawTies=ties(g,path);alignmentField=routeField(g,path);
@@ -426,9 +428,22 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     const east=route.outbound?route.mirror-s:s;
     // Keep the shell rigid between bogies and register the first leaf to
     // the platform. The view, seats and all door pairs use the same frame.
-    const k=throughDoor?path.pose(s-doorOffset-firstCarDoors[3]/2,7.2):path.pose(s,7.7);
+    if(active!==sim.route){
+       active=sim.route;drivePath=active.express?alignment(active):path
+    }
+    const style=String(!!active.express)+String(!!sim.early);
+    if(stock&&variant!==style){
+       variant=style;
+       for(const [name,cab,open,tail] of [['lead',true,false,false],['coach',false,false,false],['tail',true,false,true],
+           ['openLead',true,true,false],['openCoach',false,true,false],['openTail',true,true,true]]){
+          stock[name].free();
+          stock[name]=commuter(tiles,cab,false,open,tail,active.express,sim.early).upload(g)
+       }
+    }
+    const stopIndex=active.express?route.stations.findIndex(o=>o.id===sim.target.id):sim.idx;
+    const k=throughDoor?drivePath.pose(s-doorOffset-firstCarDoors[3]/2,7.2):drivePath.pose(s,7.7);
     if(throughDoor){
-       const nose=path.at(s-doorOffset);
+       const nose=drivePath.at(s-doorOffset);
        for(let i=0;i<4;i++)k.p[i]=nose[i]
     }
     const current=k;
@@ -441,7 +456,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     const sway=sin(s*.148)*.54+sin(s*.05021)*.57+sin(s*1.65)*.062;
     const yaw=(cabin?180:throughDoor?90*viewing:0)+opt.yaw+speedSway*.087*sway;
     const pitch=(openView?-2.21:cameraMode===2?-12.02:cabin?-6.5:throughDoor?-7.08:-4.85+tilt)+opt.pitch+speedSway*(sin(s*.386)*.042+sin(s*1.149)*.017)+sim.aSmooth*.126;
-    const lineAngle=path.pose(s+8).f,curve=vec3.dot(lineAngle,current.r);
+    const lineAngle=drivePath.pose(s+8).f,curve=vec3.dot(lineAngle,current.r);
     const roll=speedSway*(-curve*.272+.00136*sway);
     const half=(cabin?Math.max(.48,Math.min(1.05,.989/aspect)):throughDoor?Math.max(.474,Math.min(.89,.904/aspect)):portrait?.64:Math.max(.435,Math.min(.544,(cameraMode===0?.847:.811)/aspect)))*opt.zoom*lens;
     const offset=cabin?.09:0;
@@ -498,7 +513,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     // Driver eye adapts gradually to the portal. The near lighting retains headlight detail.
     const hour=stock?(sim.period||19):13;
     const uniforms={evening:hour===19?1:0,night:hour===22?1:0,mist:opt.mist?1:0,eye,VP,projectOrigin:[0,0,0],portalClip:clip,portalLevel:threshold?.p[1]||0,
-        carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+sim.idx],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
+        carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+stopIndex],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
         shadows:4,shadowEnable:solar?1:0,platformEdge:edge,snow:opt.snow?1:0,wet:opt.rain?1:0,doors:0,
         lightExp:1+.76*smooth(3,46,depth)-.38*station*inside,
         mirror:14,viewport:[fb.w,fb.h],waterMode:river?1:0,waves:8,quality,
@@ -506,6 +521,9 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
         gateLeft:tiles.pushL,gateRight:tiles.pushR,tilesMirror:9,glassMirror:13,
         platformReflections:0,trainReflection:0,nearPlatform:0,areaDepth:15,areaVP:ID};
     const actors=[];
+    if(stock&&!output)wayside(sim,drivePath,stock,(model,frame,p,at)=>{
+       actors.push([model,2,basis(frame.r,frame.u,frame.f,p),at])
+    });
     if(stock&&Math.abs(east-1465)<1460)
        actors.push([stock.homes,2,ID,route.outbound?route.mirror-1465:1465]);
     if(stock&&Math.abs(east-3500)<1460){
@@ -523,11 +541,11 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        streetLife(location===1465,elapsed,roadCar,walker,roadCar)
     }
     if(exterior){
-       let nose=path.at(s+eyeSetback);
+       let nose=drivePath.at(s+eyeSetback);
        for(let j=0;j<carCount(route);j++){
           let d=carPitch,end;
           for(let i=0;i<4;i++){
-             end=path.at(nose[3]-d);
+             end=drivePath.at(nose[3]-d);
              d*=carPitch/Math.max(.1,vec3.distance(nose,end))
           }
           const f=unit(sub(nose,end)),r=unit(cross(up,f)),u=cross(f,r);
@@ -606,7 +624,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        }
     }
     if(stock&&!output){
-       for(const {j,tail,d,p,r,u,f} of expressCars(route.outbound||path,sim.trafficTime,east)){
+       for(const {j,tail,d,p,r,u,f,lane} of expressCars(route.outbound||path,sim.trafficTime,east)){
+          if(active.express&&!lane)continue;
           const y=route.outbound?route.mirror-d:d;
           if(y<s-(exterior?350:70)||y>s+660)continue;
           actors.push([j&&!tail?stock.trailer:stock.express,2,basis(r,u,f,p),y])
@@ -652,7 +671,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
              const edge=doorSide(station),d=station.s-offset;
              const x=move.across*edge;
              const at=onTrain?sim.doorwayS-offset:d;
-             const frame=path.pose(at);
+             const frame=drivePath.pose(at);
              let p=frame.point(x,move.height,move.along);
              if(throughDoor&&onTrain){
                 const interior=k.point(x,move.height,move.along-firstCarDoors[bay]);
@@ -803,7 +822,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     for(let j=0;j<doors.length;j++){
        let d=route.stations[j].s-s;
        if(d< -37||d>579)continue;
-       geo.set('doors',sim.idx===j?sim.open*screenLeaf:0);doors[j].draw(true)
+       geo.set('doors',stopIndex===j?sim.open*screenLeaf:0);doors[j].draw(true)
     }
     if(throughDoor)for(const [obj,type,t,y] of actors)if(type===4&&obj.transparent){
        geo.set('mode',type);geo.set('transform',t);geo.set('sOrigin',y);obj.draw(true)

@@ -1,5 +1,7 @@
 // OSM relation 16851104, sampled at five-metre timetable intervals.
 // Each row in the alignment is [x, northing, rail height, track spacing].
+import {divergingX} from './junction.js';
+import {clock,stamp} from './sim.js';
 import {alignment} from './path.js';
 import {returnPosition} from './guil.js';
 import path from '../data/gyeongin.json' with {type:'json'};
@@ -59,4 +61,24 @@ export function westbound(east=lineOne()){
  });
  return {...east,key:'west',label:'오류동행',en:'Oryu-dong',train:1103,stations,path,opposing,
     outbound,mirror,bridges:east.bridges.map(b=>({...b,lo:mirror-b.hi,hi:mirror-b.lo,reverse:true}))}
+}
+
+
+// The operating timetable skips Guil. The scenery and opposing timetable
+// still use the complete six-station local alignment.
+export function expressService(local){
+ const back=!!local.outbound,base=local.outbound||alignment(local);
+ const stations=local.stations.filter(o=>o.id!==142).map(o=>{
+    const shift=o.s>(back?4000:2300)?-55:0;
+    const time=value=>clock(stamp(value)+shift);
+    return {...o,arrival:time(o.arrival),departure:time(o.departure)}
+ });
+ const path=local.path.map((row,i)=>{
+    const d=local.start+local.ds*i,s=back?local.mirror-d:d;
+    if(s<=1320||s>=3432)return row;
+    const p=base.point(s,divergingX(s,back),0);
+    return [p[0],-p[2],p[1],row[3]]
+ });
+ return {...local,local,path,stations,express:true,key:back?'fastwest':'fast',
+    label:'급행 '+local.label,train:back?1303:1302}
 }

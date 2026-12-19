@@ -10,6 +10,11 @@ export function expressX(s,lane){
  return 14+lane*12-8.5*bridge
 }
 
+export function divergingX(s,back){
+ const local=back?-4.5:0;
+ const blend=smooth(1320,1494,s)*(1-smooth(3216,3432,s));
+ return local+(expressX(s,0)-local)*blend
+}
 function track(r,s,t,x,detail,branch=false){
  const beam=(offset,h,w,y,c,m)=>r.b.beam(r.pos(s,x(s)+offset,h),r.pos(t,x(t)+offset,h),w,c,m,y);
  if(!branch){
@@ -52,7 +57,8 @@ export function junction(r,from,to,detail){
        r.box(s,x,.51,2.76,.24,.33,0xdf5339,M.metal);
        for(const sign of [-1,1])r.box(s, x+sign*.75,.26,.18,.61,.21,0x454b51,M.metal)
     }
-    if(s>=3216&&s<3432)track(r,s,t,d=>14*smooth(3216,3432,d),detail,true);
+    if(s>=1320&&s<1494||s>=3216&&s<3432)
+       for(const back of [false,true])track(r,s,t,d=>divergingX(d,back),detail,true);
     if(s>=3972&&s<4128)track(r,s,t,d=>-4.5*smooth(3972,4128,d),detail,true);
     if(s>=3780&&s<3960)track(r,s,t,d=>14+12*smooth(3780,3960,d),detail,true);
     if(s%36===0){
@@ -104,7 +110,7 @@ export function* expressCars(path,time,near){
           if(k<3)step*=carPitch/Math.max(.1,Math.hypot(...sub(p,end)))
        }
        const tail=j===9,f=unit(tail?sub(end,p):sub(p,end)),r=unit(cross(up,f));
-       yield {j,tail,d,p:tail?end:p,r,u:cross(f,r),f};
+       yield {j,tail,d,lane,p:tail?end:p,r,u:cross(f,r),f};
        d-=dir*step;p=end
     }
  }

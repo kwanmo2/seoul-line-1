@@ -540,7 +540,7 @@ export function platform(r,from,to,lo,hi,id,detail){
     r.face(mark-.104,edge*2.026,height,.426,.635,white,M.display,r.tiles.stop)
  }
  const single=stop.id===2344;
- if(belongs(hi-1.61)&&!(single&&stop.s>0))signal(r,hi+3.85,false);
+ if(r.a.data.line!==1&&belongs(hi-1.61)&&!(single&&stop.s>0))signal(r,hi+3.85,false);
  if(stop.id===142){
     platformScreen(r,lo,hi,1,id,detail,belongs);
     for(let s=lower;s<upper;s+=4)fascia(r,s,Math.min(s+4,upper),lo,-1,id,0);

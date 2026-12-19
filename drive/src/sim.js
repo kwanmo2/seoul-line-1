@@ -1,3 +1,4 @@
+import {protect,signals} from './operations.js';
 import {lineLimit,routeZone,endOfTrip,windowStart} from './services.js';
 import {approaching} from './traffic.js';
 import {Ride,evaluateStop} from './evaluation.js';
@@ -38,6 +39,9 @@ export class Run {
    this.thisTrip=0;this.recordStart=this.time;this.announced=false;this.penalty=0;
    this.assistUsed=false;this.ebUsed=false;this.wasAuto=false;
    if(this.route.line===1&&this.period)this.shiftClock((this.period-19)*3600);
+   this.tripped=this.warning=this.reopened=false;
+   this.scenario='normal';this.delayUntil=0;this.leadStart=(signals.find(x=>x>this.s+290)??this.s+600)+990;
+   if(this.exercise)this.incident(this.exercise);
    this.events('reset');
  }
  // Scenic starts are advanced using the same controller and grade as a normal
@@ -91,7 +95,7 @@ export class Run {
    const old=this.previousTraffic;
    if(old&&old.t===t&&old.route===this.route&&old.s===this.s)return old.trains;
    let trains;
-   if(this.route.opposing)trains=approaching(this.route,this.s,t);
+   if(this.route.opposing)trains=approaching(this.route.local||this.route,this.s,t);
    else{
       // Keep the original staged encounter on the 5.2 km scenic run.
       const period=15.04*232,progress=t-stamp(this.stops[0].departure);
@@ -119,8 +123,25 @@ export class Run {
    return this.s-stop.error*factor
  }
  get zone(){return routeZone(this.route,this.s,this.here,this.target)}
+ get payload(){
+   if(this.route.line!==1)return 1;
+   return this.period===22?.95:this.period===13?.98:this.period===8?1.045:1
+ }
+ incident(kind){
+   if(this.route.line!==1)return;
+   if(kind==='delay'){
+      const next=signals.find(d=>d>this.s+320);
+      this.leadStart=(next??this.s+490)+176;
+      this.delayUntil=this.elapsed+72
+   }
+   if(kind!=='delay'&&this.delayUntil){
+      this.leadStart=Math.max(this.leadStart,this.s+900)-20*this.elapsed;
+      this.delayUntil=0
+   }
+   this.reopened=false;this.exercise=this.scenario=kind
+ }
  get stoppingDistance(){
-   return this.v*this.v/(2*.765)+this.v*(.58+Math.max(0,this.accel)*.77);
+   return this.v*this.v/(2*Math.max(.4,.765/this.payload+this.grade*9.80665))+this.v*(.58+Math.max(0,this.accel)*.77);
  }
  get grade(){
    const {path,ds,start}=this.route;
@@ -229,6 +250,9 @@ export class Run {
      return
    }
    if(state==='closing'){
+     if(this.route.line===1&&this.scenario==='door'&&!this.reopened&&this.timer>2.46){
+        this.reopened=true;this.state='opening';this.timer=.95;this.alignedFor=0;this.events('reopen');return
+     }
      this.open=1-smooth(1.62,3.66,this.timer);
      if(this.timer>=4.12){
        // Fast boarding skips the remaining wait on the timetable too.
@@ -250,8 +274,8 @@ export class Run {
    if(this.auto)this.wasAuto=true;
    const uphill=this.grade*9.80665;
    const resistance=.014+.00007*v*v+uphill;
-   const maxT=MAX_A*Math.min(1,14.2/Math.max(1,v));
-   let u=this.request>0?this.request*.25*maxT:-RATES[-this.request];
+   const maxT=MAX_A/this.payload*Math.min(1,14.2/Math.max(1,v));
+   let u=this.request>0?this.request*.25*maxT:-RATES[-this.request]/this.payload;
    let a=u-resistance;
    const manualEB=this.request===-8;
    const brakeGoal=.733; // feedback control follows a constant-deceleration envelope
@@ -292,12 +316,14 @@ export class Run {
    if(rem<-2.7)a=-1.34;
    if(v>23.3)a=Math.min(a,-.69);
    if(v<.011&&!this.auto&&this.request<=0)a=Math.min(0,a);
+   if(this.route.line===1)a=protect(this,a);
    u=a+resistance;
-   if(this.auto||this.assisting){
+   if(this.tripped)this.notch=-8;
+   else if(this.auto||this.assisting){
      this.notch=Math.abs(u)<.042?0:u>0?clamp(Math.round(u/maxT*4),1,4):-clamp(Math.round(-u/.145),1,7)
    }else this.notch=this.request;
    this.motor=clamp(u/.91);this.brake=clamp(-u/1.085);
-   const jerk=(manualEB||rem<.65||rem<-1)?2.98:1.42;
+   const jerk=(this.tripped||manualEB||rem<.65||rem<-1)?2.98:1.42;
    this.accel+=clamp(a-this.accel,-jerk*dt,jerk*dt);
    this.aSmooth=mix(this.aSmooth,this.accel,dt*4.4);
    const vn=Math.max(0,v+dt*this.accel);

@@ -1,4 +1,4 @@
-import {lineOne,westbound} from './line-one.js';
+import {lineOne,westbound,expressService} from './line-one.js';
 import route from '../data/route.json';
 import {winterMix} from './music.js';
 import {liveMap} from './line-map.js';
@@ -41,7 +41,8 @@ async function start(){
  status('운전실과 선로 준비 중',.52);await frame();
  const one=lineOne();
  data.districts.areas.push(data.west);
- data.network.services.push(one,westbound(one));
+ const west=westbound(one);
+ data.network.services.push(one,west,expressService(one),expressService(west));
  const routes=[route,...data.network.services];
  const startAt=guideDeparture(routes,location.hash);
  const service=startAt?.service||(location.search==='?line=2'?route:one);
@@ -58,7 +59,7 @@ async function start(){
  const sound=new Sound(data);
  const ui=interfaceFor(sim,opt,sound,routes);
  const monitor=doorCamera(sim,opt);
- const r=createRenderer(canvas,service,data,opt,route,monitor.frame,sightMarker($('sight')));
+ const r=createRenderer(canvas,service.local||service,data,opt,route,monitor.frame,sightMarker($('sight')));
  await r.warmup(sim.s,p=>status(sim.here.name+'역 선로 준비 중',.62+p*.33));
  let last=0,lastUI=0,dirty=true,doneAt=0,freeze=false,badFrames=0;
  let wiping=0,rateAccumulator=0,frameCount=0,fps=0;
@@ -74,12 +75,15 @@ async function start(){
  const actions=controls(sim,opt,sound,ui,wipe,refresh,(index,s,short)=>{
     const selected=routes[index];
     if(!selected)throw Error('선택한 노선을 찾을 수 없습니다.');
-    r.changeRoute(selected);
+    r.changeRoute(selected.local||selected);
     sim.useRoute(selected,s,short);
     badFrames=rateAccumulator=frameCount=0
  });
  sim.events=(name)=>{
     sound.event(name,sim);
+    if(name==='ats')ui.toast('ATS 비상제동 · 정지 후 다시 출발하세요');
+    if(name==='warning')ui.toast('제한속도 초과 · 감속하세요');
+    if(name==='reopen')ui.toast('출입문 장애물 감지 · 다시 엽니다');
     if(name==='complete'){actions.release();doneAt=performance.now()+1270}
     if(name==='arrival'||name==='mode'&&sim.waiting){
        actions.updateInspection();
@@ -104,6 +108,10 @@ async function start(){
     if(!sim.paused){
       if(sim.state==='ready'||sim.state==='missed'||sim.complete)opt.idle+=dt;
       sim.tick(dt);actions.updateInspection();
+      if(sim.route.line===1&&sim.scenario==='storm'&&sim.elapsed>=18){
+         sim.scenario=sim.exercise='normal';document.getElementById('exercise').value='normal';opt.snow=false;opt.rain=true;opt.mist=true;
+         document.getElementById('mist').checked=true;ui.toast('짙은 안개와 비 · 시야 주의')
+      }
       opt.rainAge+=dt;
       if(opt.snow)opt.snowTime+=Math.min(.12,dt);
       if(wiping>0){
