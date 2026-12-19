@@ -13,6 +13,7 @@ uniform vec3 eye,along,projectOrigin;
 uniform float sOrigin,doors,clockSec,gripSway;
 uniform vec4 body;
 uniform vec2 reaction,walk;
+uniform float sitting;
 out vec3 nWorld,pWorld;
 out vec3 passengerLocal;
 out vec3 trackLocal,trackDir;
@@ -105,6 +106,18 @@ void main(){
           q.xz=torso*q.xz;n.xz=torso*n.xz;
           q.x+=.035*walk.y*smoothstep(.8,1.4,position.y);
           q.z+=.031*walk.x*smoothstep(.43,1.24,position.y);
+       }
+       if(sitting>.0){
+          // Rotate thighs about the knees. Counter-rotate the shins so
+          // shoes stay on the floor while the hip settles onto the bench.
+          float angle=1.36*sitting;
+          float thigh=clamp(q.y-.46,0.,.41);
+          float arm=smoothstep(.16,.24,abs(q.z))*smoothstep(.71,.94,q.y)*(1.-smoothstep(1.1,1.36,q.y));
+          q.x+=sin(angle)*(.41-thigh)+arm*.145*sitting;
+          q.y-=(1.-cos(angle))*thigh;
+          q.x+=smoothstep(.83,1.44,position.y)*(.13*sin(sitting*3.14159)+.028*sitting);
+          float bend=angle*smoothstep(.39,.56,position.y)*(1.-smoothstep(.76,.94,position.y));
+          n.xy=mat2(cos(bend),sin(bend),-sin(bend),cos(bend))*n.xy;
        }
        q.x+=.0045*breath+.008*sin(t*.54)*smoothstep(.4,1.74,q.y);
        if(any(notEqual(reaction,vec2(0.)))){

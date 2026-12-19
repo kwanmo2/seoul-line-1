@@ -88,6 +88,11 @@ void facade(int type,vec3 P,vec3 V,vec3 N,vec2 uv,vec2 deriv,float dist,
    glazing*=.926+.116*panel;
    vec3 anodised=mix(vec3(.355,.362,.372),vec3(.777,.758,.70),scheme);
    reveal=mix(reveal,anodised,rail*glass*near);
+   // Differently lowered blinds and lightly stained spandrels per suite.
+   float drape=step(.52,seed)*smoothstep(.52+.26*panel,.55+.26*panel,f.y);
+   float slat=.89+.11*cos(155.*f.y);
+   glazing=mix(glazing,vec3(.6,.57,.53)*slat,near*drape*.59);
+   reveal*=1.-.13*near*noise(vec2(uv.x*15.,uv.y*.81));
    wall=mix(reveal,glazing,glassFiltered);
    // Project a short contact shadow from the concrete lip above each floor.
    wall*=1.-near*.196*smoothstep(.747,.974,f.y);

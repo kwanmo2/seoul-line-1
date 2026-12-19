@@ -15,7 +15,7 @@ export function onDismiss(dialog,restore){
  observer.observe(dialog,{attributes:true,attributeFilter:['open']})
 }
 export function routeImage(panel,route){
- const key=route.key||'inner';
+ const key=route.local?.key||route.key||'inner';
  panel.dataset.scene=key;
  if(key==='inner')panel.style.removeProperty('--panorama');
  else panel.style.setProperty('--panorama','var(--scene-'+key+')')
@@ -125,12 +125,13 @@ export function interfaceFor(sim,opt,sound,routes){
     const first=stops[+origin.value],last=stops.at(-1);
     const base=r.line===1?0:windowStart(stops,+origin.value+1,stops.length-1,+origin.value);
     $('map').classList.toggle('lineOne',r.line===1);
+    $('map').classList.toggle('express',!!r.express);
     const isLoop=r.line!==1&&r.cars===10&&!first.s;
     const route=isLoop?'성수 출발 · 한 바퀴':first.name+' → '+last.name;
     put('driveLength',route+'  '+((last.s-first.s)/1000).toFixed(1)+' km');
     const n=stops.length-1-+origin.value;
     put('consist',n+'회 정차  ·  '+carCount(r)+'량  ·  '+(r.train||2392)+' 열차');
-    const scenic=r.local|| (r.line===1?r:routes.find(o=>o.line===1));
+    const scenic=r.local||(r.line===1?r:routes.find(o=>o.line===1));
     for(const btn of document.querySelectorAll('[data-scenic]')){
        btn.dataset.service=routes.indexOf(scenic);
        btn.dataset.reverse=String(!!scenic.outbound)
@@ -196,6 +197,7 @@ export function interfaceFor(sim,opt,sound,routes){
    const base=s.firstDisplayed;
    const one=s.route.line===1;
    $('authority').hidden=!one;
+   $('authority').classList.toggle('outside',opt.view===4);
    $('master').hidden=!one||opt.view!==2;
    $('master').value=control;
    $('master').disabled=hold;

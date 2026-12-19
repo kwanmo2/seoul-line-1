@@ -1315,6 +1315,11 @@ radial-gradient(circle at 87% 72%,#ffffffc7 1.4px,transparent 2.9px);
 
 body[data-line="1"] #toast{top:calc(var(--top) + 8em)}
 #authority{position:absolute;left:50%;transform:translateX(-50%);top:4.6em;display:flex;align-items:center;gap:.58em;padding:.38em .72em;font-size:.88em;font-weight:700;white-space:nowrap;pointer-events:auto}
+#authority.outside{position:fixed;top:auto;bottom:calc(var(--bottom) + .4em)}
+#map.lineOne.express{grid-template-columns:repeat(5,minmax(0,1fr))}
+#map.lineOne.express:before{left:10%;right:10%;background:#ff7281}
+.examples.lineOneShots button{white-space:normal;word-break:keep-all;padding-inline:.54em;gap:.32em}
+@media(max-width:760px){#authority.outside{bottom:calc(var(--bottom) + 10em)}}
 #authority i{width:.78em;height:.78em;border-radius:50%;background:currentColor;box-shadow:0 0 .66em;color:#6effbb}
 #authority[data-lamp=red] i{color:#ff5356}
 #authority[data-lamp=yellow] i{color:#ffce53}

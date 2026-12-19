@@ -180,7 +180,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
  const radiance=field(g,11,640,288,data.irradiance);
  const dash=dashPainter();let meterTex;
  const driverCab=model(g,data.cab),desk=driver(g);
- let active=null,drivePath=path,variant='falsefalse';
+ let active=null,drivePath=path,variant=0;
  function lineOneMeshes(){
     if(route.line!==1)return null;
     const meshes={...equipment(g),
@@ -298,7 +298,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
    route=next;path=alignment(next);atlas=labels;tiles=atlas.tiles;
    atlasTex=texture(g,2,atlas.canvas,{aniso:8});
    if(stock)for(const mesh of Object.values(stock))mesh.free();
-   stock=lineOneMeshes();variant='falsefalse';
+   stock=lineOneMeshes();variant=0;
    room=saloon(g,tiles);
    people=passengers(path);footprints=makeFeet();
    drawTies=ties(g,path);alignmentField=routeField(g,path);
@@ -431,7 +431,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     if(active!==sim.route){
        active=sim.route;drivePath=active.express?alignment(active):path
     }
-    const style=String(!!active.express)+String(!!sim.early);
+    const style=(active.express?2:0)+(sim.early?1:0);
     if(stock&&variant!==style){
        variant=style;
        for(const [name,cab,open,tail] of [['lead',true,false,false],['coach',false,false,false],['tail',true,false,true],
@@ -589,6 +589,26 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
              }
           }
        }
+       if(stock){
+          // Bench positions are relative to the same door centres as the
+          // saloon mesh. Leave the door aisles open for the exchange.
+          const density=hour===22?2:hour===13?3:5;
+          for(const edge of [-1,1])for(let bay=0;bay<3;bay++){
+             const mid=(firstCarDoors[bay]+firstCarDoors[bay+1])/2;
+             for(let i=0;i<density;i++){
+                const identity=bay*12+i+(edge>0?6:0);
+                const {kind,body}=rider({id:141},identity);
+                const seat=mid+[0,-1.05,1.05,-.526,.526][i];
+                const moves=identity%3===0;
+                const rise=moves||sim.idx===sim.finishIndex?1-smooth(2,12,sim.left):0;
+                const settle=sim.state==='ready'?0:smooth(.4,2.6,sim.thisTrip-identity%4*.27);
+                const sitting=(moves||sim.idx===sim.startIndex+1?settle:1)*(1-rise);
+                const t=basis(m.r,m.u,m.f.map(x=>-x),m.point(edge*(.715+.39*sitting),1.16,-seat));
+                if(edge>0)mat4.rotateY(t,t,Math.PI);
+                actors.push([cast[kind][bay?0:2],3,t,s-seat,body,undefined,null,null,sitting])
+             }
+          }
+       }
        // Existing Line 2 services use their original standing passengers.
        if(!stock)for(const [kind,x,z,angle] of [[0,4.011,.606,.872],[1,9.904,-.613,3.912],[2,12.294,.553,.86]]){
           const t=basis(m.r,m.u,m.f.map(x=>-x),m.point(z,1.203,-x));
@@ -714,7 +734,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
           if(sunPass&&(a[1]===6||Math.abs(a[3]-s)>110))continue;
           prog.set('mode',a[1]);prog.set('transform',a[2]);prog.set('sOrigin',a[3]);
           if(a[4]){
-            prog.set('body',a[4]);
+            prog.set('body',a[4]);prog.set('sitting',a[8]||0);
             prog.set('reaction',a[6]||[0,0]);prog.set('walk',a[7]||[0,0])
           }
           a[0].draw()
@@ -734,15 +754,23 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     // Render only the opposite bank and skyline across the horizontal river
     // plane. Water waves distort the projected image in the surface shader.
     if(river&&(!lastWater||Math.abs(lastWater.s-s)>(quality===2?.487:1.35)||Math.abs(lastWater.yaw-yaw)>.102||
-         Math.abs(lastWater.pitch-pitch)>.073||Math.abs(lastWater.half-half)>.0021||lastWater.snow!==opt.snow)){
+         Math.abs(lastWater.pitch-pitch)>.073||Math.abs(lastWater.half-half)>.0021||lastWater.snow!==opt.snow||lastWater.hour!==hour||lastWater.rain!==opt.rain||lastWater.mist!==opt.mist||stock&&ts-lastWater.ts>.15)){
        const mirrored=mat4.translate(mat4.create(),VP,[0,6.70,0]);
        mat4.scale(mirrored,mirrored,[1,-1,1]);
        reflection.bind();g.clearColor(0,0,0,0);
        g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
        geo.use({...uniforms,eye:[eye[0],6.70-eye[1],eye[2]],shadowEnable:0,waterMode:-1,mirror:0,
            VP:mirrored,mode:0,transform:ID});
-       city(frustum(mirrored));
-       lastWater={s,yaw,pitch,half,snow:opt.snow}
+       const reflected=frustum(mirrored);
+       city(reflected);
+       if(stock){
+          for(const part of visible)if(Math.abs(part.i*SECTION-s)<430)part.mesh.draw(false,reflected);
+          for(const [obj,type,mat,at] of actors){
+             if(type!==2||Math.abs(at-s)>380)continue;
+             geo.set('mode',type);geo.set('transform',mat);geo.set('sOrigin',at);obj.draw()
+          }
+       }
+       lastWater={s,yaw,pitch,half,snow:opt.snow,hour,rain:opt.rain,mist:opt.mist,ts}
     }
     bind(g,14,reflection.tx);
     // Mirror the actual platforms, including waiting passengers. Only
@@ -758,7 +786,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        for(const o of visible){
           if(Math.abs(o.i*SECTION+SECTION/2-s)<49)o.mesh.draw(false,onPlatform)
        }
-       for(const [obj,type,mat,at,body,,reaction,walk] of actors){
+       for(const [obj,type,mat,at,body,,reaction,walk,sitting] of actors){
           if(type!==3||Math.abs(at-s)>22)continue;
           shadow.set('mode',3);shadow.set('transform',mat);shadow.set('sOrigin',at);
           shadow.set('walk',walk||[0,0]);shadow.set('body',body);shadow.set('reaction',reaction||[0,0]);obj.draw()
@@ -774,10 +802,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
           for(const o of visible){
              if(Math.abs(o.i*SECTION+SECTION/2-s)<67)o.mesh.draw(false,inView)
           }
-          for(const [obj,type,mat,at,body,,reaction,walk] of actors){
+          for(const [obj,type,mat,at,body,,reaction,walk,sitting] of actors){
              if(type!==3||Math.abs(at-s)>30)continue;
              geo.set('mode',3);geo.set('transform',mat);geo.set('sOrigin',at);
-             geo.set('walk',walk||[0,0]);geo.set('body',body);geo.set('reaction',reaction||[0,0]);obj.draw()
+             geo.set('sitting',sitting||0);geo.set('walk',walk||[0,0]);geo.set('body',body);geo.set('reaction',reaction||[0,0]);obj.draw()
           }
        };
        mirrorScene(platformMirror,1,k.u,k.point(0,1.161));

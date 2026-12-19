@@ -284,12 +284,15 @@ void main(){
        if((leafSide==33.&&y<.62)||(leafSide==31.&&passengerLocal.x<-.165&&y>.83))col=leather;
        else if(q.y>-.146){
           float fringe=.028+.55*q.x-.36*abs(q.z)+.105*q.z;
-          vec3 skin=vec3(.94,.737,.593);
+          float style=fract(dot(base.rgb,vec3(13.4,25.3,8.7)));
+          vec3 skin=mix(vec3(.78,.525,.382),vec3(.98,.818,.693),style);
           vec3 hair=mix(ink,vec3(.28,.187,.15),step(.63,col.r));
           col=mix(skin,hair,smoothstep(fringe-.006,fringe+.003,q.y));
+          if(leafSide==32.&&q.y>.081)col=mix(col,vec3(.19,.32,.46),.88);
           if(q.x>.052){
              float eyeDist=length(vec2(abs(q.z)-.041,q.y-.002)*vec2(1.35,1.));
              col=mix(ink,col,smoothstep(.009,.014,eyeDist));
+             if(leafSide==31.&&(abs(eyeDist-.034)<.004||abs(q.z)<.012&&abs(q.y)<.004))col=ink;
              float smile=length(vec2(max(0.,abs(q.z)-.019),q.y+.047-.2*abs(q.z)));
              col=mix(vec3(.53,.25,.22),col,smoothstep(.002,.006,smile));
           }
@@ -309,6 +312,13 @@ void main(){
 
 // Daylight and warm reflected bounce are reduced by the roof and ramp.
  float nl2=sat(dot(N,sun));
+ if(lineOne>.5&&(m==1||m==2||m==14||m==18||m==43||m==54||m==60)){
+    vec2 block=detailUV*vec2(.64,1.26);
+    vec2 seam=abs(fract(block)-.5);
+    float joint=smoothstep(.475,.499,max(seam.x,seam.y));
+    float stain=noise(detailUV*vec2(5.,.36));
+    col*=1.-(joint*.175+stain*.107)*(1.-smoothstep(18.,68.,dist));
+ }
  float vis=surface>0.?shadow(nl2):0.;
  if(surface>.01)vis=min(vis,.078+.922*cityShadow(P,N));
  float rim=pow(1.-sat(dot(N,V)),4.);
@@ -464,6 +474,14 @@ void main(){
     }
  }
  res*=lightExp;
+ // Damp ballast and platform tiles retain the sky at grazing angles.
+ if(wet>.0&&lineOne>.5&&N.y>.45&&(rail||floorMaterial(m)||m==41||m==5||m==35||m==2)){
+    float pool=smoothstep(.32,.68,noise(P.xz*vec2(.64,.37)));
+    vec3 reflection=env(reflect(-V,N));
+    float filmWeight=wet*(rail?.57:.12+.31*pool)*(.24+.76*rim);
+    res=mix(res,reflection*reflection+.19*highlight,filmWeight);
+    res+=wet*rim*vec3(.11,.16,.23)*pool;
+ }
  vec3 graded=film(res);
  if(reflectPass==0&&(floorMaterial(m)||m==16||m==27))graded=reflectedFinish(m,graded,N,V,dist,alpha,rough);
  if(m==6||m==24||m==72)graded=mix(graded,clamp(col*1.22,0.,1.),.633);
@@ -473,9 +491,22 @@ void main(){
  air=mix(air,vec3(.058,.083,.096),inside);
  graded=mix(graded,air,fog);
  float outdoor=1.-inside;
+ if(lineOne>.5&&night>.0&&mode!=4){
+    vec3 local=P-carriage;
+    float ahead=dot(local,along),side=dot(local,across);
+    float span=1.1+max(ahead,0.)*.092;
+    float cone=(1.-smoothstep(.4*span,span,abs(abs(side)-.89)))*
+       smoothstep(.75,5.,ahead)*(1.-smoothstep(19.,95.,ahead));
+    float low=1.-smoothstep(.35,2.45,local.y);
+    float lamp=cone*low*(.29+.71*max(0.,N.y));
+    graded+=lamp*vec3(.78,.72,.57)*(rail?1.65:1.);
+    if(wet>.0&&rail)graded+=lamp*vec3(.22,.24,.26);
+ }
  if(m!=6&&m!=24&&m!=72&&m!=17&&m!=47){
     graded*=mix(vec3(1.),vec3(1.08,.81,.69),evening*outdoor);
     float pool=exp(-.07*abs(P.y-eye.y))*exp(-.026*dist);
+    if(mode==3)pool=max(pool,.98);
+    if(cover>.0&&abs(trackLocal.x)<10.)pool=max(pool,cover*.98);
     graded*=mix(vec3(1.),vec3(.161,.213,.331)+.53*pool,night*outdoor);
     if(night>.0&&(m==8||m==9||m==33)){
        float suite=hash(floor(tex));
@@ -491,6 +522,9 @@ void main(){
           graded+=vec3(.81,.59,.32)*(.5+.41*room);
     }
  }
+ if(m==74)graded=mix(graded,col*1.31,night+.32*evening);
+ if(m==75)graded=mix(graded,vec3(.92,.79,.57)+vec3(.0,.092,.27)*step(.51,fract(P.y*.237)),.85*night+.23*evening);
+ if(m==17&&night>.0)graded*=1.24;
  vec3 veil=mix(vec3(.79,.81,.82),vec3(.14,.15,.21),night);
  graded=mix(graded,veil,mist*outdoor*(1.-exp(-.008*dist)));
  pixel=vec4(graded,alpha);

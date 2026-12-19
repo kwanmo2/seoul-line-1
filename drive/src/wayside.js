@@ -38,6 +38,7 @@ export function wayside(sim,track,stock,add){
     }
  }
  const entry=sim.route.outbound?sim.route.mirror-3432:3216;
+ if(Math.abs(entry-s)>440)return;
  const k=track.frame(entry);
  const travel=smooth(entry-186,entry-153,s);
  const x=(sim.route.express?travel:1-travel)*.136;

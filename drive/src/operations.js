@@ -4,8 +4,7 @@ export const signals=[430,880,1520,1940,2520,2920,3340,3900,4330,5050,5520,5940]
 export function leadRear(run){
  const t=Math.max(0,run.elapsed-(run.delayUntil||0));
  if(!run.delayUntil)return run.leadStart+t*20;
- const x=run.leadStart+Math.min(t,20)**2*.5+Math.max(0,t-20)*20;
- return x
+ return run.leadStart+Math.min(t,20)**2*.5+Math.max(0,t-20)*20;
 }
 export function aspectAt(mark,rear){
  return rear<mark+410?'red':rear<mark+820?'yellow':'green'

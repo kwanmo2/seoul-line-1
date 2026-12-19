@@ -141,7 +141,7 @@ export function hospital(tiles){
           if(!lower&&i===-4)continue;
           box(x,y,sign*5.02,lower?2.34:1.84,lower?3.32:1.97,.16,frame);
           box(x,y,sign*5.115,lower?2.23:1.68,lower?3.17:1.815,.04,
-            (i*7+j*11)%13===0?0xd4c3a0:glass,M.metal);
+            (i*7+j*11)%13===0?0xd4c3a0:glass,(i*13+j*7+91)%5<3?M.litPane:M.metal);
           box(x+.316,y,sign*5.15,.058,lower?3.22:1.875,.071,0x86939b)
        }
        for(const z of [-2.6,.24,2.97])box(16.34*sign,y,z,.24,1.82,1.53,glass)
@@ -157,6 +157,13 @@ export function hospital(tiles){
     for(const x of [-15.9,15.9])b.pipe([x,.1,sign*4.86],[x,12,sign*4.86],.54,frame,M.metal,12,true)
  }
  box(0,53.32,0,33.5,.52,10.91,stone);
+ for(const side of [-1,1]){
+    box(0,53.1,side*5.53,33.58,.18,.19,0x69dcff,M.accentLamp);
+    for(const sign of [-1,1]){
+       box(side*16.23,32.6,sign*5.51,.19,41.4,.15,0x75d8ff,M.accentLamp);
+       box(side*16.21,6.8,sign*5.43,.23,9.7,.12,0xffcc85,M.accentLamp)
+    }
+ }
  // A double-sided rooftop sign stays visible above the neighbouring shops.
  box(0,57.57,0,32.8,4.98,.69,0x254257);
  for(const sign of [-1,1]){

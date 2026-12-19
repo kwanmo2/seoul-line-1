@@ -68,8 +68,9 @@ export function westbound(east=lineOne()){
 // still use the complete six-station local alignment.
 export function expressService(local){
  const back=!!local.outbound,base=local.outbound||alignment(local);
+ const pass=local.stations.find(st=>st.id===142).s;
  const stations=local.stations.filter(o=>o.id!==142).map(o=>{
-    const shift=o.s>(back?4000:2300)?-55:0;
+    const shift=o.s>pass?-55:0;
     const time=value=>clock(stamp(value)+shift);
     return {...o,arrival:time(o.arrival),departure:time(o.departure)}
  });

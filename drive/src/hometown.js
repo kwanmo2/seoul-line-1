@@ -98,6 +98,10 @@ export function* hometown(b,trim,geo,plant){
     box(0,h+.27,0,w+.82,.64,d+.76,cream);
     box(0,h+.63,0,w-.46,.15,d-.47,0x688884);
     for(const side of [-1,1]){
+       box(0,h+.77,side*(d/2+.41),w,.135,.17,0x92f5d8,M.accentLamp);
+       box(side*(w/2+.13),h+.77,0,.14,.135,d+.89,0xb4efe3,M.accentLamp)
+    }
+    for(const side of [-1,1]){
        const dir=right.map(v=>v*side);
        const z=side*d/2;
        // Rose stair cores, recessed balcony glazing and precast floor bands.
@@ -113,6 +117,7 @@ export function* hometown(b,trim,geo,plant){
              box(x,h+3.19,-d*.21,4.81,.23,4.9,slate);
              box(x,1.69,z-1.06,3.76,3.37,1.32,slate);
              box(x,3.39,z-2.13,5.24,.31,3.78,cream);
+             box(x,3.18,z-3.91,4.98,.105,.12,0xffd89f,M.accentLamp);
              for(const a of [-1,1])box(x+a*2,1.63,z-3.54,.25,3.26,.24,slate)
           }
           for(let i=1;i<floors;i++){

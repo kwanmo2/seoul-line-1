@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Builder} from '../drive/src/mesh.js';
+import {Builder,M} from '../drive/src/mesh.js';
 import {towers,hometown,homeSigns} from '../drive/src/hometown.js';
 import {sights,markerPosition,nearbySight} from '../drive/src/sights.js';
 import {streetLife} from '../drive/src/forecourt.js';
@@ -74,6 +74,9 @@ test('Hyundai Hometown has all eleven mapped buildings, amenities and readable e
  const base=new Builder(),trim=new Builder(),signs=homeSigns(west,{});
  for(const _ of hometown(base,trim,west,()=>{})){}
  assert.ok(signs.t>=26*6);
+ let lamps=0;
+ for(let i=0;i<base.n;i++)if(base.b[32*i+27]===M.accentLamp)lamps++;
+ assert.ok(lamps>=11*4*4);
  for(const mesh of [base,trim,signs]){
     assert.ok(mesh.t>0&&mesh.t%3===0);
     assert.ok(mesh.idx.subarray(0,mesh.t).every(i=>i<mesh.n));

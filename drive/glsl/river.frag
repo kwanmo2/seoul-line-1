@@ -21,6 +21,13 @@ vec3 hanRiver(vec3 P,vec3 V,float dist){
     vec2 capillary=waveTrain(p,vec2(.874,-.486),12.6,4.31);
     vec2 slope=swell*.183+(chop*.258+capillary*.265)*wind;
     if(quality>0)slope+=waveTrain(p,vec2(.16,-.987),5.11,7.13)*(.178+wet*.186);
+    if(wet>.0&&quality>0){
+       vec2 cell=p*1.87,center=fract(cell)-.5;
+       float age=fract(t*1.83+hash(floor(cell)));
+       float radius=length(center);
+       float wave=sin(89.*(radius-age*.41))*exp(-47.*abs(radius-age*.41));
+       slope+=center*wave*(1.-age)*.51*(1.-smoothstep(20.,138.,dist));
+    }
     vec3 n=normalize(vec3(slope.x,1.,slope.y));
     vec3 R=reflect(-V,n);
     float horizon=1.-smoothstep(.021,.48,V.y);
@@ -60,6 +67,9 @@ vec3 hanRiver(vec3 P,vec3 V,float dist){
     vec3 warm=vec3(1.,.689,.384);
     float sunlight=cityShadow(P,vec3(0,1,0));
     c+=warm*(min(1.31,sunGlitter)*.84+scatter*.229)*(.23+.77*sunlight)*(1.-.83*reflectedBuilding)*(.56+.44*wind);
-    float mist=1.-exp(-dist*(.000304+.000124*snow));
-    return mix(c,airLight(-V)*vec3(.888,.944,.991),mist);
+    float fogWeight=1.-exp(-dist*(.000304+.000124*snow+.008*mist));
+    c*=mix(vec3(1.),vec3(.81,.54,.43),evening);
+    c*=mix(vec3(1.),vec3(.19,.28,.44),night);
+    c+=night*reflectedBuilding*reflection*.57;
+    return mix(c,mix(airLight(-V)*vec3(.888,.944,.991),vec3(.14,.15,.21),night),fogWeight);
 }
