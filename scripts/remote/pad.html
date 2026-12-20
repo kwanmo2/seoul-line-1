@@ -1,0 +1,70 @@
+﻿<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1호선 원격 운전</title>
+<style>
+body{margin:0;background:#081522;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;height:100dvh;font:16px system-ui}
+button{background:#1c3952;color:white;padding:12px;border:0;border-radius:9px;font:bold 16px system-ui;touch-action:manipulation}
+button:active,#start{background:#75f5d5;color:#07212b}
+img{width:min(100vw, calc((100vh - 62px)*1.6));width:min(100vw, calc((100dvh - 62px)*1.6));aspect-ratio:1.6;touch-action:none;user-select:none;-webkit-touch-callout:none}
+nav{padding:6px 0;max-width:100%;white-space:nowrap;overflow:auto}
+</style>
+<p id="info">1호선 · PC 원격 운전</p>
+<select id="trip" aria-label="운행 구간" style="font:17px system-ui;padding:12px;border-radius:9px;margin-bottom:16px">
+<option value="east/144">오류동 → 용산</option>
+<option value="east/148">부천 → 용산</option>
+<option value="north/P144">금천구청 → 용산</option>
+<option value="bucheon/135">용산 → 부천</option>
+<option value="south/135">용산 → 금천구청</option>
+<option value="">오류동 → 영등포</option>
+</select>
+<button id="start">게임 연결하기</button>
+<img hidden draggable="false" alt="운전 화면"><nav hidden></nav>
+<script>
+const screenImg=document.querySelector('img'),bar=document.querySelector('nav'),info=document.querySelector('p'),btn=document.querySelector('button');
+let ws,src,clock=0;
+for(const [key,label] of Object.entries({a:'자동',w:'가속',Space:'중립',s:'제동',d:'문',x:'외부',q:'객실',v:'시점',t:'배속',l:'노선',p:'정지 / 재개'})){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>ws.send(key);bar.append(b,' ')
+}
+let finger=null,last=0;
+function pointer(op,e){
+ const r=screenImg.getBoundingClientRect();
+ ws.send(op+' '+Math.max(0,Math.round((e.clientX-r.left)*1024/r.width))+' '+Math.max(0,Math.round((e.clientY-r.top)*640/r.height)))
+}
+screenImg.onpointerdown=e=>{
+ if(finger!==null)return;
+ finger=e.pointerId;screenImg.setPointerCapture(finger);pointer('down',e)
+};
+screenImg.onpointermove=e=>{
+ if(finger===e.pointerId&&Date.now()-last>40){last=Date.now();pointer('move',e)}
+};
+screenImg.onpointerup=screenImg.onpointercancel=e=>{
+ if(finger===e.pointerId){pointer('up',e);finger=null}
+};
+btn.onclick=()=>{
+ btn.hidden=true;info.textContent='PC에서 운전실을 준비하고 있습니다…';
+ const ctx=new AudioContext();ctx.resume();
+ const trip=document.querySelector('#trip');
+ trip.hidden=true;
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname+'?trip='+encodeURIComponent(trip.value));ws.binaryType='arraybuffer';
+ ws.onclose=e=>{
+   ctx.close();screenImg.hidden=bar.hidden=true;info.hidden=btn.hidden=false;
+   info.textContent=e.code===4001?'다른 탭에서 운전 중입니다.':'연결이 종료되었습니다.';
+   btn.textContent='다시 연결';btn.onclick=()=>location.reload()
+ };
+ ws.onmessage=e=>{
+   const bytes=new Uint8Array(e.data);
+   if(bytes[0]===1){
+     if(ctx.state!=='running'||clock>ctx.currentTime+.35)return;
+     const buffer=ctx.createBuffer(1,bytes.length-1,24000),a=buffer.getChannelData(0);
+     for(let i=0;i<a.length;i++)a[i]=(bytes[i+1]-128)/127;
+     const node=ctx.createBufferSource();node.buffer=buffer;node.connect(ctx.destination);
+     if(clock<ctx.currentTime)clock=ctx.currentTime+.09;
+     node.start(clock);clock+=buffer.duration;return
+   }
+   const next=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+   if(src)URL.revokeObjectURL(src);src=next;screenImg.src=src;
+   info.hidden=true;screenImg.hidden=bar.hidden=false;ws.send('ack')
+ }
+};
+window.onpagehide=()=>ws?.close();
+</script></html>
+
