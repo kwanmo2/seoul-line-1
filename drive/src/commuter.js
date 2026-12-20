@@ -118,7 +118,7 @@ export function commuter(tiles,cab=false,inbound=false,opening=false,tail=false,
        for(const x of [.855,1.074])b.pipe([sign*x,1.525,-.03],[sign*x,1.525,.063],.081,0xfff1be,M.light,16,true)
     }
     box(0,.788,.086,.61,.31,.46,0x26292e);
-    b.card([0,3.206,-.171],1.08,.242,side,up,0xffffff,M.led,express?tiles.express:inbound?(tiles.led인천행||tiles.led영등포행):(tiles.led오류동행||tiles.led영등포행));
+    b.card([0,3.206,-.171],1.08,.242,side,up,0xffffff,M.led,express?tiles.express:inbound?(tiles.incoming||tiles.led인천행||tiles.led영등포행):(tiles.bound||tiles.led오류동행||tiles.led영등포행));
     b.card([0,1.514,.027],.918,.194,side,up,0xffffff,M.sign,tiles.korail)
  }
  return b

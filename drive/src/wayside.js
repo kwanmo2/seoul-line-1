@@ -25,7 +25,7 @@ export function equipment(g){
 
 export function wayside(sim,track,stock,add){
  const rear=leadRear(sim),s=sim.s;
- for(const at of signals){
+ for(const at of sim.route.signals||signals){
     if(at<s-65||at>s+650)continue;
     const k=track.frame(at);
     add(stock[aspectAt(at,rear)],k,k.point(2.24,0),at)
@@ -37,7 +37,8 @@ export function wayside(sim,track,stock,add){
        else add(j===9?stock.lead:stock.coach,k,k.p,d)
     }
  }
- const entry=sim.route.outbound?sim.route.mirror-3432:3216;
+ const origin=sim.route.offset||0;
+ const entry=sim.route.outbound?sim.route.mirror-origin-3432:origin+3216;
  if(Math.abs(entry-s)>440)return;
  const k=track.frame(entry);
  const travel=smooth(entry-186,entry-153,s);

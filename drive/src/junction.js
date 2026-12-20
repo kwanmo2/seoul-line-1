@@ -34,9 +34,22 @@ function track(r,s,t,x,detail,branch=false){
 }
 export function junction(r,from,to,detail){
  for(let s=from;s<to;s+=6){
-    if(s>=1800&&s<2820)continue;
+    if(!r.a.data.branch&&s>=1800&&s<2820)continue;
+    if(r.a.data.branch&&s<3486){
+       for(const lane of [0,1])track(r,s,s+6,()=>14+lane*12,detail);
+       continue
+    }
     const t=s+6;
     for(const lane of [0,1])track(r,s,t,d=>expressX(d,lane),detail);
+    if(s>=10020&&s<11050){
+       for(const x of [14,26]){
+          r.slab(s,t,x,-1.8,4.97,1.31,0x586772,M.metal);
+          if(s%54===0){
+             r.box(s,x,-7.92,3.45,12.5,2.89,0xaca89a,M.concrete);
+             r.box(s,x,-2.82,5.26,.93,3.13,0xc2bdb6,M.concrete)
+          }
+       }
+    }
     const yard=s>=3024&&s<4212;
     if(yard){
        const fork=d=>smooth(3024,3468,d);
@@ -83,7 +96,7 @@ export function junction(r,from,to,detail){
           r.box(s,center,3.32,.39,4.37,.39,0x81939e,M.metal);
           r.box(s,center,5.24,7.9,.24,.19,0x7a8b99,M.metal);
           for(const sign of [-1,1])r.b.beam(r.pos(s,center,4),r.pos(s,center+3*sign,5.29),.132,0x536879,M.metal);
-          if(s%36===0)r.face(s-.22,center,4.42,4.2,.91,0xffffff,M.display,r.tiles[r.reverse?'green2':'green3'])
+          if(s%36===0)r.face(s-.22,center,4.42,4.2,.91,0xffffff,M.display,r.tiles[r.guro])
        }
     }
  }
@@ -100,7 +113,7 @@ export function* expressCars(path,time,near){
  for(const lane of [0,1]){
     const dir=lane?1:-1,front=expressFront(time,near,lane);
     if(Math.abs(front-near)>900)continue;
-    const at=d=>path.pose(d).point(expressX(d,lane),0);
+    const at=d=>path.pose(d).point(path.data.branch?14+lane*12:expressX(d-(path.data.offset||0),lane),0);
     let d=front,p=at(d);
     for(let j=0;j<10;j++){
        if(d<path.data.start+40||d>path.end+900)break;

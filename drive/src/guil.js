@@ -10,7 +10,8 @@ export function returnPosition(path,s){
     return point
  }
  const k=path.pose(s);
- if(path.data.line!==1||s<1494||s>3198)return k.point(k.op,0);
+ s-=path.data.offset||0;
+ if(path.data.line!==1||path.data.branch||s<1494||s>3198)return k.point(k.op,0);
  const height=10.4*smooth(1494,1962,s)*(1-smooth(2700,3198,s));
  const shift=smooth(1884,2094,s)*(1-smooth(2424,2772,s));
  return k.point(k.op+(15.2-k.op)*shift,height)
@@ -18,7 +19,9 @@ export function returnPosition(path,s){
 const concrete=0x949895,steel=0x516c77,blue=0x21488c,cream=0xd5d8d1;
 export function guilBridge(r,s,t,detail,reverse=false){
  const {a,b}=r;
- const station=s>=2094&&s<2316;
+ const local=s-(a.data.offset||0);
+ const station=local>=2094&&local<2316;
+ const signKey='green'+(reverse?a.data.stations.length-1-a.data.stations.findIndex(o=>o.id===142):a.data.stations.findIndex(o=>o.id===142));
  const point=(d,x,h)=>{
     const k=a.frame(d),p=returnPosition(a,d);
     return p.map((v,i)=>i<3?v+k.r[i]*x+k.u[i]*h:v)
@@ -41,7 +44,7 @@ export function guilBridge(r,s,t,detail,reverse=false){
     b.beam(point(s,-2.28,5.81),point(s,.32,5.81),.143,steel);
     b.beam(point(s,0,5.81),point(s,0,5.23),.066,steel);
     // Portal supports leave the lower tracks open.
-    const raised=s>=2094&&s<2400;
+    const raised=local>=2094&&local<2400;
     const h=point(s,0,-2.36)[1]-a.at(s)[1];
     if(h>7.25){
        const left=raised?12:Math.min(-8,a.frame(s).op-3);
@@ -52,7 +55,7 @@ export function guilBridge(r,s,t,detail,reverse=false){
        r.box(s,a.frame(s).op,h/2-1,1.2,h+2,1.18,concrete,M.concrete)
     }
  }
- if(s<1800||s>=2820)return;
+ if(local<1800||local>=2820)return;
  // The lower level has the Seoul local and two express tracks.
  r.slab(s,t,7,-.98,31,1.11,concrete,M.concrete);
  for(const x of [5.5,17.5]){
@@ -60,14 +63,14 @@ export function guilBridge(r,s,t,detail,reverse=false){
     for(let i=0;i<6;i++)r.box(s+i,x,-.26,2.48,.2,.25,concrete,M.concrete);
     r.slab(s,t,x,5.22,.046,.046,0x413a36,M.wire)
  }
- if(s>=2082&&s<2430){
+ if(local>=2082&&local<2430){
     for(let x=-7;x<=22;x+=7)r.slab(s,t,x,-2.19,.7,1.53,steel,M.metal);
     if(s%30===0){
        r.box(s,7,-3.26,31,1.21,2.8,concrete,M.concrete);
        for(const x of [-4,8,19])r.box(s,x,-9.1,2.55,11.12,2.38,concrete,M.concrete)
     }
  }
- if(s>=2082&&s<2430){
+ if(local>=2082&&local<2430){
     // Protected footway along the southern edge of the bridge.
     r.slab(s,t,24,-.57,4,.66,concrete,M.concrete);
     for(const x of [22.3,25.9]){
@@ -82,13 +85,13 @@ export function guilBridge(r,s,t,detail,reverse=false){
     }
  }
  if(!station)return;
- if(s===2100||s===2298){
+ if(local===2100||local===2298){
     // Glazed stair towers connect the footway and the upper local platform.
     r.box(s,24.71,7.98,3.1,16.48,9,0x57737e,M.metal);
     for(const d of [-4.48,-2.24,0,2.24,4.48])r.box(s+d,26.32,8,.17,16.6,.15,cream,M.metal);
     for(const h of [2.9,5.7,8.5,11.3,14.1,16.4])r.box(s,24.71,h,3.57,.26,9.3,cream,M.metal);
     r.box(s,24.71,16.84,3.75,.51,9.64,blue,M.metal);
-    r.side(s,26.49,10,7.84,1.72,reverse?'green3':'green2',0,true,true)
+    r.side(s,26.49,10,7.84,1.72,signKey,0,true,true)
  }
  // Island for the two express tracks, single faces at levels 1 and 2.
  for(const [x,h,w] of [[-4.73,0,6],[11.5,0,8.52],[20,10.4,6.12]]){
@@ -115,10 +118,10 @@ export function guilBridge(r,s,t,detail,reverse=false){
     r.slab(s,t,x,h,w,.27,cream,M.metal);
     r.box(s,x,h-.32,w,.47,.19,steel,M.metal);
     for(const side of [-1,1])r.slab(s,t,x+side*w/2,h-.18,.17,.69,blue,M.paint);
-    if(s%30===0)r.face(s-.16,x,h-.95,4.8,.74,0xffffff,M.display,r.tiles[h>10?'upper':reverse?'green3':'green2'])
+    if(s%30===0)r.face(s-.16,x,h-.95,4.8,.74,0xffffff,M.display,r.tiles[h>10?'upper':signKey])
  }
  if(s%18===0){
-    r.side(s,-6.98,3.16,4.31,.935,reverse?'green3':'green2',0,true,true);
+    r.side(s,-6.98,3.16,4.31,.935,signKey,0,true,true);
     r.side(s,22.24,13.56,4.31,.935,'upper')
  }
 }

@@ -3,6 +3,17 @@
 // Profile colours and fitting spacing are art direction, not surveyed values.
 import {M} from './mesh.js';
 const profiles={
+148:[0x244876,0xd6c8b7,0xd6d5d1,0xa09690,'stone','check','square',0,'vault','부천의 석재 기둥과 대합실'],
+147:[0x568644,0xd2dcd5,0xabbcbb,0xb2a792,'panel','band','steel',0,'hall','소사 서해선 연결 통로'],
+146:[0x37648b,0xdec9b0,0xb2bfc9,0x9f988b,'brick','small','steel',1,'ridge','역곡의 박공지붕'],
+145:[0x57752e,0xe1d4bb,0xc2c4ba,0xa39786,'square','plain','steel',0,'lattice','온수의 철골 환승 통로'],
+138:[0x66528d,0xc5ced3,0xacbbd0,0xa39989,'flute','plain','steel',1,'shelter','신길의 보라색 차양'],
+137:[0x465b77,0xdcdedc,0xb9c8ca,0xada69c,'panel','small','steel',1,'twin','대방의 섬식 승강장'],
+136:[0x867338,0xd7cfbd,0xb8b6af,0xa59e8b,'brick','band','square',0,'hall','노량진의 환승 대합실'],
+135:[0x20508a,0xe4e0d8,0xcacfd1,0x908a87,'stone','check','square',1,'vault','용산의 대형 선상역사'],
+1142:[0x52692a,0xc7d5c2,0xb6c3be,0x98948c,'flute','band','square',1,'hall','가산디지털단지의 금속 패널'],
+1143:[0x2f5b86,0xd1dfde,0xbfc1c3,0xad9e8c,'panel','plain','steel',0,'shelter','독산의 청색 차양'],
+1144:[0x375578,0xd6c4b1,0xbcb8b4,0xb4a599,'brick','check','steel',0,'ridge','금천구청의 벽돌 마감'],
 144:[0x375480,0xd8d5c6,0xb7bdbe,0xa5a39b,'brick','band','steel',0,'ridge','오류동의 박공지붕과 남색 띠'],
 143:[0x346a89,0xdddacb,0xc1cbd2,0xb1ada3,'panel','plain','steel',1,'shelter','개봉의 낮은 차양과 회청색 철골'],
 142:[0x4c7c93,0xc5d0d4,0xa0b1be,0x909da5,'panel','small','steel',1,'twin','구일 철교 위의 유리 난간과 아치'],

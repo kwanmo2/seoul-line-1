@@ -10,8 +10,9 @@ export const sights=[
 // the active cab, including the lateral separation at closest approach.
 export function nearbySight(route,s,position=null){
  if(route.line!==1)return null;
- const east=route.outbound?route.mirror-s:s;
+ const east=(route.outbound?route.mirror-s:s)-(route.offset||0);
  for(const site of sights){
+    if(route.branch&&site.key==='hometown')continue;
     const ahead=(route.outbound?-1:1)*(site.s-east);
     if(ahead>820||ahead< -170)continue;
     const distance=position?Math.hypot(position[0]-site.center[0],position[2]-site.center[2]):null;

@@ -56,7 +56,7 @@ export function miniFrame(model,idx,at,w,h){
  return {p:[u,v],unit}
 }
 const landmarks=new Set(['남산','서울숲','여의도공원','선유도공원','서서울호수공원','하늘공원','올림픽공원','관악산','용산공원','서울월드컵경기장']);
-const lineIndex=route=>route.line===1?3:route.cars===4?1:route.cars===6?2:0;
+const lineIndex=route=>route.branch?4:route.line===1?3:route.cars===4?1:route.cars===6?2:0;
 function pathOf(raw,pockets=false){
  const path=new Path2D();
  for(const xy of raw){
@@ -76,7 +76,7 @@ const colors=['#3a4c56','#495d67','#556974','#617782','#4e5e64'];
 export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
  const {axis}=roads;
  const sheets=services.map(r=>mapAlignment(axis,r));
- const indices=[1,3,5,services.findIndex(r=>r.line===1)].filter(i=>i>=0);
+ const indices=[1,3,5,services.findIndex(r=>r.key==='east'),services.findIndex(r=>r.key==='north')].filter(i=>i>=0);
  const base=indices.map(i=>sheets[i]);
  const subset=base.flatMap(s=>s.stops);
  const xs=subset.map(o=>o.point[0]),ys=subset.map(o=>o.point[1]);
@@ -471,7 +471,7 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
          stations.set(st.id,{...ref,...st,transfer:st.transfer||ref?.transfer,code:st.code||ref?.code})
       }
       const idx=lineIndex(route);
-      lines=base.map((s,i)=>poly((i===idx&&route.key?model:s).points));
+      lines=base.map((s,i)=>poly((i===idx&&route.key&&(route.line!==1||route.extended)?model:s).points));
       course=poly(model.fromStop(origin,finish));frameKey='';background=null
    }
    id('miniMap').hidden=!opt.minimap;

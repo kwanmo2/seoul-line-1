@@ -19,6 +19,26 @@ messages = {
  'west139': ('이 열차는 오류동행, 일호선 열차입니다. 다음 역은 신도림역입니다.', 'This train is bound for Oryu-dong.'),
  'west144': ('이번 역은 이 열차의 마지막 역인, 오류동, 오류동역입니다. 내리실 문은 오른쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다. 감사합니다.', 'This stop is Oryu-dong, the last stop. The doors are on your right. Please take all your belongings with you.')
 }
+# Extended through services. IDs with the P prefix use separate audio keys.
+for key,name,en,side,transfer in [
+ ('148','부천','Bucheon','오른쪽',''),('147','소사','Sosa','오른쪽','서해선'),
+ ('146','역곡','Yeokgok','오른쪽',''),('145','온수','Onsu','오른쪽','칠호선'),
+ ('oryu','오류동','Oryu-dong','오른쪽',''),('yeong','영등포','Yeongdeungpo','왼쪽',''),
+ ('138','신길','Singil','오른쪽','오호선'),('137','대방','Daebang','왼쪽','신림선'),
+ ('136','노량진','Noryangjin','왼쪽','구호선'),('135','용산','Yongsan','왼쪽','경의중앙선'),
+ ('p142','가산디지털단지','Gasan Digital Complex','오른쪽','칠호선'),
+ ('p143','독산','Doksan','오른쪽',''),('p144','금천구청','Geumcheon-gu Office','오른쪽',''),
+ ('southguro','구로','Guro','오른쪽','')]:
+    if key in ['148','135','p144']:
+        messages[key]=(f'이번 역은 이 열차의 마지막 역인, {name}, {name}역입니다. 내리실 문은 {side}입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다.',f'This stop is {en}, the last stop. Please take all your belongings with you.')
+    else:
+        more=f' {transfer}으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.' if transfer else ''
+        door='right' if side=='오른쪽' else 'left'
+        messages[key]=(f'이번 역은 {name}, {name}역입니다. 내리실 문은 {side}입니다.'+more,f'This stop is {en}. The doors are on your {door}.')
+for key,name,en,following in [('east','용산','Yongsan','소사'),('north','용산','Yongsan','독산'),
+                              ('bucheon','부천','Bucheon','노량진'),('south','금천구청','Geumcheon-gu Office','노량진')]:
+    messages[key]=(f'이 열차는 {name}행, 일호선 열차입니다. 다음 역은 {following}역입니다.',f'This train is bound for {en}.')
+
 def say(words, lang, seed):
     np.random.seed(seed)
     audio, _ = tts.synthesize(words, voice_style=styles[lang], lang=lang, speed=1.06, total_steps=10)

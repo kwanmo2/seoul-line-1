@@ -57,7 +57,8 @@ export class RunningGear{
         const offset=axles[i],index=Math.round((s-offset)/25);
         if(sim.route?.line===1){
            // Crossing nose and check rail, measured in the bridge reference frame.
-           const joints=sim.route.outbound?[sim.route.mirror-4068,sim.route.mirror-4065]:[3259,3262];
+           const origin=sim.route.offset||0,mirror=sim.route.mirror-origin;
+           const joints=sim.route.outbound?[mirror-4068,mirror-4065]:[origin+3259,origin+3262];
            for(const d of joints)if(this.s<d+offset&&s>=d+offset)
               play('joint',(.18+.21*speed)*(i<2?1:.38)/Math.sqrt(rate),sim.route.outbound?.32:-.32,.69+i*.06)
         }

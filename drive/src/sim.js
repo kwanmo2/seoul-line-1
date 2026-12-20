@@ -40,7 +40,7 @@ export class Run {
    this.assistUsed=false;this.ebUsed=false;this.wasAuto=false;
    if(this.route.line===1&&this.period)this.shiftClock((this.period-19)*3600);
    this.tripped=this.warning=this.reopened=false;
-   this.scenario='normal';this.delayUntil=0;this.leadStart=(signals.find(x=>x>this.s+290)??this.s+600)+990;
+   this.scenario='normal';this.delayUntil=0;this.leadStart=((this.route.signals||signals).find(x=>x>this.s+290)??this.s+600)+990;
    if(this.exercise)this.incident(this.exercise);
    this.events('reset');
  }
@@ -130,7 +130,7 @@ export class Run {
  incident(kind){
    if(this.route.line!==1)return;
    if(kind==='delay'){
-      const next=signals.find(d=>d>this.s+320);
+      const next=(this.route.signals||signals).find(d=>d>this.s+320);
       this.leadStart=(next??this.s+490)+176;
       this.delayUntil=this.elapsed+72
    }

@@ -68,6 +68,132 @@
       "cut": 10.92,
       "seconds": 17.59,
       "sha256": "4e286cf29815d86b37f964be336d0ee34d5e1d04f70cabca827bf1a68b30308c"
+    },
+    "148": {
+      "ko": "이번 역은 이 열차의 마지막 역인, 부천, 부천역입니다. 내리실 문은 오른쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다.",
+      "en": "This stop is Bucheon, the last stop. Please take all your belongings with you.",
+      "cut": 9.518,
+      "seconds": 13.971,
+      "sha256": "027ab3ea15aea817134f86b606f320f5ed38edd769d59c425c2edad325bf30cd"
+    },
+    "147": {
+      "ko": "이번 역은 소사, 소사역입니다. 내리실 문은 오른쪽입니다. 서해선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Sosa. The doors are on your right.",
+      "cut": 9.156,
+      "seconds": 12.079,
+      "sha256": "1ffebdfd45db184cb1856d116a7bc63dd88a853dff89bbf754d1d983589f2786"
+    },
+    "146": {
+      "ko": "이번 역은 역곡, 역곡역입니다. 내리실 문은 오른쪽입니다.",
+      "en": "This stop is Yeokgok. The doors are on your right.",
+      "cut": 4.353,
+      "seconds": 7.491,
+      "sha256": "a61c9b060ef26f6ddb570e7badf8fc0b1d79f4803c9dd746baa99dd4dcdf3d48"
+    },
+    "145": {
+      "ko": "이번 역은 온수, 온수역입니다. 내리실 문은 오른쪽입니다. 칠호선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Onsu. The doors are on your right.",
+      "cut": 9.239,
+      "seconds": 12.255,
+      "sha256": "3f3089670908390039ec13a01e1b9aa0f3ce508144eec6c27bfafe9e30caa57b"
+    },
+    "oryu": {
+      "ko": "이번 역은 오류동, 오류동역입니다. 내리실 문은 오른쪽입니다.",
+      "en": "This stop is Oryu-dong. The doors are on your right.",
+      "cut": 4.737,
+      "seconds": 8.218,
+      "sha256": "ee0b6192eeb9c65764f31bd9428f7d9be2671716f4ee3a20304545c0b6f46baa"
+    },
+    "yeong": {
+      "ko": "이번 역은 영등포, 영등포역입니다. 내리실 문은 왼쪽입니다.",
+      "en": "This stop is Yeongdeungpo. The doors are on your left.",
+      "cut": 4.531,
+      "seconds": 7.809,
+      "sha256": "7e3e594540c1ab71cf514ea180d862046c95a69c6a5c533021eff83bf955012b"
+    },
+    "138": {
+      "ko": "이번 역은 신길, 신길역입니다. 내리실 문은 오른쪽입니다. 오호선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Singil. The doors are on your right.",
+      "cut": 9.343,
+      "seconds": 12.184,
+      "sha256": "e9ca2ba73f77ef054851a3b696115e4fb85144dd6ef61321c46ebe43eaa645e5"
+    },
+    "137": {
+      "ko": "이번 역은 대방, 대방역입니다. 내리실 문은 왼쪽입니다. 신림선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Daebang. The doors are on your left.",
+      "cut": 8.919,
+      "seconds": 11.975,
+      "sha256": "81d33c68fb8587c8c34d811cef59a3aa796d0d91afeeba0c7be4a637374f55d9"
+    },
+    "136": {
+      "ko": "이번 역은 노량진, 노량진역입니다. 내리실 문은 왼쪽입니다. 구호선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Noryangjin. The doors are on your left.",
+      "cut": 9.416,
+      "seconds": 12.656,
+      "sha256": "40d918e1a62331ed0400981748da3a72aa2a2cd54181ba5e82288e415e3f4452"
+    },
+    "135": {
+      "ko": "이번 역은 이 열차의 마지막 역인, 용산, 용산역입니다. 내리실 문은 왼쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다.",
+      "en": "This stop is Yongsan, the last stop. Please take all your belongings with you.",
+      "cut": 9.669,
+      "seconds": 14.266,
+      "sha256": "04e866106a07e9f74a688ecd57df6ed9ff2739e21541ed1a3313acd1a2a87610"
+    },
+    "p142": {
+      "ko": "이번 역은 가산디지털단지, 가산디지털단지역입니다. 내리실 문은 오른쪽입니다. 칠호선으로 갈아타실 고객께서는 이번 역에서 내리시기 바랍니다.",
+      "en": "This stop is Gasan Digital Complex. The doors are on your right.",
+      "cut": 10.987,
+      "seconds": 15.131,
+      "sha256": "5444d6ebc87f893fc7571292a356c5a0d5e23c8c0141d11c3e141994eb3fbd87"
+    },
+    "p143": {
+      "ko": "이번 역은 독산, 독산역입니다. 내리실 문은 오른쪽입니다.",
+      "en": "This stop is Doksan. The doors are on your right.",
+      "cut": 4.489,
+      "seconds": 7.47,
+      "sha256": "fc52bf8a97fbc8a455d5a2b5f9d812fa2b68e5cb8119c4fa6bdacd26d463a32d"
+    },
+    "p144": {
+      "ko": "이번 역은 이 열차의 마지막 역인, 금천구청, 금천구청역입니다. 내리실 문은 오른쪽입니다. 잊으신 물건이 없는지 살펴보시기 바랍니다.",
+      "en": "This stop is Geumcheon-gu Office, the last stop. Please take all your belongings with you.",
+      "cut": 10.613,
+      "seconds": 15.94,
+      "sha256": "f0b84c6a7a0604b445c0a001ffd83bae96c64192b8d6e0a3f2e349cd37f7d825"
+    },
+    "southguro": {
+      "ko": "이번 역은 구로, 구로역입니다. 내리실 문은 오른쪽입니다.",
+      "en": "This stop is Guro. The doors are on your right.",
+      "cut": 4.207,
+      "seconds": 7.401,
+      "sha256": "628167f6f0672d2f9fc71b0f4946211aae71fba6c9c4bf1a2d3aca392878eb19"
+    },
+    "east": {
+      "ko": "이 열차는 용산행, 일호선 열차입니다. 다음 역은 소사역입니다.",
+      "en": "This train is bound for Yongsan.",
+      "cut": 4.665,
+      "seconds": 6.513,
+      "sha256": "8e35a9ff60d013cf3b0ca9d7086cb17903952e0f764e87e6931bc3d775b91e66"
+    },
+    "north": {
+      "ko": "이 열차는 용산행, 일호선 열차입니다. 다음 역은 독산역입니다.",
+      "en": "This train is bound for Yongsan.",
+      "cut": 4.73,
+      "seconds": 6.611,
+      "sha256": "bbbf164f4f7a3c5bc5fc7d1be9d6c9404542ba8ce75e9f2fadc931920ad1068e"
+    },
+    "bucheon": {
+      "ko": "이 열차는 부천행, 일호선 열차입니다. 다음 역은 노량진역입니다.",
+      "en": "This train is bound for Bucheon.",
+      "cut": 5.066,
+      "seconds": 7.08,
+      "sha256": "025e8eba0d76490699cf5dde94372520b703012cd5c51a4c2920fb5cf306d440"
+    },
+    "south": {
+      "ko": "이 열차는 금천구청행, 일호선 열차입니다. 다음 역은 노량진역입니다.",
+      "en": "This train is bound for Geumcheon-gu Office.",
+      "cut": 5.306,
+      "seconds": 7.897,
+      "sha256": "8a826345331fed935a68384a861c6051b157a48dee98e75caee83cf05b2b7e52"
     }
   }
 }

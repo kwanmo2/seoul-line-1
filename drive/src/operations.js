@@ -11,8 +11,9 @@ export function aspectAt(mark,rear){
 }
 export function authority(run){
  const rear=leadRear(run);
- const mark=signals.find(d=>d>=run.s);
- const stop=signals.find(d=>d>=run.s&&aspectAt(d,rear)==='red');
+ const blocks=run.route.signals||signals;
+ const mark=blocks.find(d=>d>=run.s);
+ const stop=blocks.find(d=>d>=run.s&&aspectAt(d,rear)==='red');
  return {rear,mark,stop,aspect:mark?aspectAt(mark,rear):'green'}
 }
 export function protect(run,a){

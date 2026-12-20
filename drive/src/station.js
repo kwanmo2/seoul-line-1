@@ -462,7 +462,7 @@ function approachHall(r,stop,lo,hi,belongs){
  const style={
     144:[18,1.58,0x375480],143:[24,.54,0x346a89],141:[12,1.12,0x294975],
     140:[15,1.55,0x08734c],139:[12,2.7,0x283e68]
- }[stop.id];
+  }[stop.id]||[stop.transfer?12:18,stop.id===135?2.9:stop.transfer?1.7:.95,styleFor(stop).accent];
  const [spacing,rise,color]=style;
  for(let s=lo+7,n=0;s<hi-3;s+=spacing,n++){
     if(!belongs(s))continue;
@@ -492,6 +492,9 @@ function approachHall(r,stop,lo,hi,belongs){
 function concourse(r,stop,belongs,id){
  const [offset,width,depth,floors]={
     144:[-61,45,16,1],143:[-126,53,27,1],
+    135:[-98,155,86,5],136:[-56,82,37,2],137:[-111,65,22,1],138:[-68,53,28,1],
+    145:[-104,68,31,1],146:[-85,52,29,1],147:[-52,65,39,2],148:[-97,109,66,3],
+    1142:[-119,83,36,2],1143:[-57,49,19,1],1144:[-106,71,32,1],
     141:[-41,108,23,1],140:[-95,104,47,2],139:[-52,141,74,4]
  }[stop.id];
  const s=stop.s+offset;

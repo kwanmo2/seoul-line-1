@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
-const inventory=/^(?:map[0-7]\.webp|(?:instruments|instruments-night|sky)\.jpg|(?:train|cab|coach|waves|irradiance|clay[0-2][0-2])\.bin|park\.webp|(?:west|city|network|districts|music|streets)\.json|sleeve(?:0[1-9]|10)\.webp|(?:song(?:0[1-9]|10)|pa(?:west139|west144|oneclose|139|14[0-4])|paclose|pa(?:211|234)end|pa2(?:[0-3]\d|4[0-3]|11[1-4]|34[1-4]))\.mp3|RailKR(?:Bold)?\.woff2)$/;
+const inventory=/^(?:map[0-7]\.webp|(?:instruments|instruments-night|sky)\.jpg|(?:train|cab|coach|waves|irradiance|clay[0-2][0-2])\.bin|park\.webp|(?:west|city|network|districts|music|streets)\.json|sleeve(?:0[1-9]|10)\.webp|(?:song(?:0[1-9]|10)|pa(?:west139|west144|oneclose|13[5-9]|14[0-8]|p14[2-4]|oryu|yeong|east|north|bucheon|south|southguro)|paclose|pa(?:211|234)end|pa2(?:[0-3]\d|4[0-3]|11[1-4]|34[1-4]))\.mp3|RailKR(?:Bold)?\.woff2)$/;
 const paths=readdirSync('drive/data').filter(f=>inventory.test(f)).sort();
 const voices=JSON.parse(read('assets/drive/speech/announcements.json','utf8'));
 assert.equal(voices.model,'Supertonic 3');
@@ -33,7 +33,7 @@ for(const [id,meta] of Object.entries(one.clips)){
   assert.equal(createHash('sha256').update(read('drive/data/'+file)).digest('hex'),meta.sha256);
   revisions[file]=meta.sha256.slice(0,12);
 }
-assert.equal(paths.length,117);
+assert.equal(paths.length,108+Object.keys(one.clips).length);
 write('drive/data/files.json',JSON.stringify(paths,null,2)+'\n');
 const bundled=await build({entryPoints:['drive/src/main.js'],bundle:true,write:false,minify:true,format:'iife',
   target:['chrome109','safari17','firefox120'],loader:{'.vert':'text','.frag':'text'},legalComments:'inline',

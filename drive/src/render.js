@@ -425,7 +425,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     const viewing=doorSide(sim.target);
     const {v,elapsed}=sim,ts=sim.elapsed+opt.idle;
     const s=throughDoor||opt.view===4?sim.doorwayS:sim.s;
-    const east=route.outbound?route.mirror-s:s;
+    const forwardS=route.outbound?route.mirror-s:s;
+    const origin=route.offset||0,east=forwardS-origin;
     // Keep the shell rigid between bogies and register the first leaf to
     // the platform. The view, seats and all door pairs use the same frame.
     if(active!==sim.route){
@@ -476,12 +477,16 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
           const {center,right,front}=hospitalSite;
           eye=vadd(vadd(vadd(center,front,83),up,28),right,26*Math.sin((east-3490)*.0022));
           target=vadd(center,up,28)
+       }else if(route.extended&&east>=9910&&east<11130){
+          const direction=route.outbound?-1:1;
+          const rail=(route.outbound||path).pose(forwardS);
+          eye=rail.point(-68,19,56*direction);target=rail.point(2,1.7,-28*direction)
        }else if(opt.scenic==='junction'&&east>3180&&east<4190){
-          const rail=(route.outbound||path).pose(east);
+          const rail=(route.outbound||path).pose(forwardS);
           eye=rail.point(51,34,route.outbound?-63:63);
           target=rail.point(9,1,route.outbound?24:-24)
-       }else if(east>1960&&east<2490){
-          const bridge=(route.outbound||path).pose(2196);
+       }else if(!route.branch&&east>1960&&east<2490){
+          const bridge=(route.outbound||path).pose(2196+origin);
           eye=bridge.point(95,29,54);
           target=bridge.point(6,3,clamp((east-2200)*.13,-27,23))
        }else if(path.fadeStation(s)>.01){
@@ -525,10 +530,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        actors.push([model,2,basis(frame.r,frame.u,frame.f,p),at])
     });
     if(stock&&Math.abs(east-1465)<1460)
-       actors.push([stock.homes,2,ID,route.outbound?route.mirror-1465:1465]);
+       actors.push([stock.homes,2,ID,route.outbound?route.mirror-origin-1465:origin+1465]);
     if(stock&&Math.abs(east-3500)<1460){
        const {center,right,front}=hospitalSite;
-       actors.push([stock.hospital,2,basis(right,up,front,center),route.outbound?route.mirror-3500:3500])
+       actors.push([stock.hospital,2,basis(right,up,front,center),route.outbound?route.mirror-origin-3500:origin+3500])
     }
     const roadCar=(type,p,r,f)=>actors.push([moving[type],2,basis(r,up,f,p),-600]);
     function walker(i,p,r,f,angle,phase){
@@ -644,7 +649,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        }
     }
     if(stock&&!output){
-       for(const {j,tail,d,p,r,u,f,lane} of expressCars(route.outbound||path,sim.trafficTime,east)){
+       for(const {j,tail,d,p,r,u,f,lane} of expressCars(route.outbound||path,sim.trafficTime,forwardS)){
           if(active.express&&!lane)continue;
           const y=route.outbound?route.mirror-d:d;
           if(y<s-(exterior?350:70)||y>s+660)continue;

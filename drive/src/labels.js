@@ -10,7 +10,7 @@ export function type(ctx,txt,x,y,h,color='#fff',align='center',w=999,weight=700,
 }
 const circle=(ctx,x,y,r,col)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()};
 const block=(ctx,x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
-import {transferColors,connections,routeLabel,labelEn,portalsOf,codeOf,carCount,doorSide} from './services.js';
+import {transferColors,transferName,connections,routeLabel,labelEn,portalsOf,codeOf,carCount,doorSide} from './services.js';
 
 // Original neighbourhood posters on the existing atlas. Their illustrations
 // are a game detail, not reproductions of real advertising or station signs.
@@ -141,11 +141,11 @@ export function viaStations(route,index,other=false){
  return out
 }
 export function signAtlas(route){
- const long=route.stations.length>6,service=routeLabel(route),english=labelEn(route);
+ const long=route.line!==1&&route.stations.length>6,service=routeLabel(route),english=labelEn(route);
  const trip=long?service+'  ·  성수 순환':route.stations[0].name+'   →   '+route.stations.at(-1).name;
- const W=4096,H=long?4096:2688,c=canvas(W,H),tiles={},pending=[];
+ const W=4096,H=long||route.extended?4096:2688,c=canvas(W,H),tiles={},pending=[];
  const sign=(k,w,h,bg,draw)=>{
-   const factor=!long?1:/^(returnClock|clock)/.test(k)?.56:/^green/.test(k)?.5:/^exit/.test(k)?.58:/^other/.test(k)?.41:/^name/.test(k)?.685:/^local/.test(k)?.94:1;
+   const factor=route.extended?.78:!long?1:/^(returnClock|clock)/.test(k)?.56:/^green/.test(k)?.5:/^exit/.test(k)?.58:/^other/.test(k)?.41:/^name/.test(k)?.685:/^local/.test(k)?.94:1;
    pending.push({k,w,h,bg,draw,factor,width:Math.floor(w*factor),height:Math.floor(h*factor)})
  };
  // Sort by pixel height before packing. Large routes share one fixed-size
@@ -339,8 +339,8 @@ export function signAtlas(route){
  const panels=new Map();
  for(let j=0;j<route.stations.length;j++)for(const other of [false,true]){
     const inside=(route.key!=='outer')!==other,circle=long||!route.key;
-    const direction=circle?inside?'내선순환':'외선순환':service;
-    const en=circle?inside?'Inner Circle':'Outer Circle':english;
+    const direction=other&&route.extended?route.stations[0].name+'행':circle?inside?'내선순환':'외선순환':service;
+    const en=other&&route.extended?route.stations[0].en:circle?inside?'Inner Circle':'Outer Circle':english;
     const via=viaStations(route,j,other);
     const copy=via.length?via.join('  ·  ')+'  방면':'이 역에서 운행을 마칩니다';
     const key=(other?'returnClock':'clock')+j;
@@ -377,6 +377,12 @@ export function signAtlas(route){
           b(0,85,480,7,'#ffc742');t(caption,240,42,42,'#fff','center',458)
        })
     }
+    for(const st of route.stations)if(![139,140,141,142,143,144].includes(st.id)){
+       const caption=st.transfer?(transferName(st.transfer)+' 갈아타는 곳 ↑'):st.name+'  ·  나가는 곳 ↑';
+       sign('way'+st.id,480,92,'#142f51',(t,b)=>{
+          b(0,85,480,7,transferColors[st.transfer]||'#ffc742');t(caption,240,42,39,'#fff','center',450)
+       })
+    }
     sign('express',320,76,'#9b1728',t=>t('급행  EXPRESS',160,36,41,'#fff'));
     sign('hometown',600,96,'#134d49',(t,b)=>{
        b(0,88,600,8,'#efbc68');
@@ -400,7 +406,7 @@ export function signAtlas(route){
     });
     sign('korail',460,95,'#e9edf1',t=>t('KORAIL',230,45,86,'#175baf','center',413,900));
     sign('led'+service,342,78,'#151d29',t=>t(service,171,38,66,'#ffb237','center',322));
-    sign('upper',640,100,'#163875',t=>t(route.outbound?'4  오류동 방면   Oryu-dong':'4  인천 방면   Incheon',320,49,54,'#fff','center',594));
+    sign('upper',640,100,'#163875',t=>t(route.extended?'4  부천 방면   Bucheon':route.outbound?'4  오류동 방면   Oryu-dong':'4  인천 방면   Incheon',320,49,54,'#fff','center',594));
  }
  const destinations=route.opposing?new Set(route.opposing.map(t=>destination(route,t))):['외선순환'];
  for(const direction of destinations)sign('led'+direction,342,78,'#1b1310',t=>{
@@ -447,8 +453,8 @@ export function signAtlas(route){
          const ring=transferColors[st.transfer?.split('·')[0]]||green;
          d(x,y,long?17:29,ring);d(x,y,long?13:23,'#fff');
          t(codeOf(st),x,y-1,long?11:17,'#12462b','center',long?22:41);
-         t(st.name,x,y+(long?35:51),long?16:24,'#1a3440','center',long?66:175);
-         t(st.en,x,y+(long?52:82),long?9:15,'#425160','center',long?64:195)
+         t(st.name,x,y+(long?35:51),long?16:24,'#1a3440','center',long?66:route.extended?108:175);
+         t(st.en,x,y+(long?52:82),long?9:15,'#425160','center',long?64:route.extended?104:195)
       }
     }
  });
@@ -479,7 +485,19 @@ export function signAtlas(route){
  sign('guide',1080,380,'#efece4',(t,b,d)=>{
    b(0,0,1080,82,'#14332d');d(52,40,30,green);t(number,52,38,37);
    t(service+'  운행 구간',100,36,37,ivory,'left');t(english,1036,39,25,'#d3e4de','right');
-   if(long){
+   if(route.extended){
+      const rows=Math.ceil(route.stations.length/2);
+      for(const [j,st] of route.stations.entries()){
+         const row=j>=rows?1:0;
+         const x=84+(row?2*rows-j-1:j)*910/(rows-1),y=108+row*127;
+         if(!j||j===rows)b(55,y-5,970,10,green);
+         if(row===0&&j===rows-1)b(1016,y,9,127,green);
+         d(x,y,25,transferColors[st.transfer]||green);
+         t(codeOf(st),x,y,17,'#fff','center',46);
+         t(st.name,x,y+48,24,dark,'center',137);
+         t(st.en,x,y+77,13,dark,'center',137)
+      }
+   }else if(long){
       for(let k=0;k<2;k++){
          const list=route.stations.slice(22*k,22*k+22);
          if(k===1)list.reverse();
@@ -531,6 +549,10 @@ export function signAtlas(route){
  });
  paint();
  for(const [key,first] of Object.entries(aliases))tiles[key]=tiles[first];
+ if(route.line===1){
+    tiles.bound=tiles['led'+service];
+    tiles.incoming=tiles['led'+destination(route,route.opposing[0])]
+ }
  return {tiles,canvas:c.canvas}
 }
 

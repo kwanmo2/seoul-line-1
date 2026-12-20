@@ -40,8 +40,8 @@ const westTimes=[
 export function westbound(east=lineOne()){
  const outbound=alignment(east),end=outbound.end,mirror=end-2*east.lead;
  const stations=east.stations.toReversed().map((st,i)=>({
-    ...st,s:end-st.s,arrival:westTimes[i][0],departure:westTimes[i][1],
-    pa:i===0||i===5?'west'+st.id:st.id
+    ...st,s:end-st.s,...(east.extended?{}:{arrival:westTimes[i][0],departure:westTimes[i][1]}),
+    pa:east.extended?st.pa:i===0||i===5?'west'+st.id:st.id
  }));
  const path=[];
  for(let s=east.start;s<=end+1800;s+=east.ds){

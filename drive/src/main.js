@@ -1,3 +1,4 @@
+import {extensions} from './extensions.js';
 import {lineOne,westbound,expressService} from './line-one.js';
 import route from '../data/route.json';
 import {winterMix} from './music.js';
@@ -42,7 +43,7 @@ async function start(){
  const one=lineOne();
  data.districts.areas.push(data.west);
  const west=westbound(one);
- data.network.services.push(one,west,expressService(one),expressService(west));
+ data.network.services.push(one,west,expressService(one),expressService(west),...extensions(one));
  const routes=[route,...data.network.services];
  const startAt=guideDeparture(routes,location.hash);
  const service=startAt?.service||(location.search==='?line=2'?route:one);

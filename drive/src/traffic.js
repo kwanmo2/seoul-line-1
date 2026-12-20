@@ -6,6 +6,7 @@ import {carCount} from './services.js';
 
 export function destination(route,trip){
  const first=trip[1],last=first+2-trip.length/2;
+ if(route.extended&&last===0)return route.stations[0].name+'행';
  if(route.line===1&&last===0)return route.outbound?'영등포행':'인천행';
  if(route.cars===10&&last===0)return route.key==='inner'?'외선순환':'내선순환';
  return route.stations[last].name+'행'

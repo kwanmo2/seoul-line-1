@@ -42,7 +42,7 @@ export class Strip{
 }
 // The shared strip has already been converted to eastbound distances.
 // Reverse-route kilometres in the same numeric range are near Guro.
-const onGuilDeck=(a,s)=>a.data.line===1&&!a.data.outbound&&s>=1494&&s<3198;
+const onGuilDeck=(a,s)=>a.data.line===1&&!a.data.outbound&&!a.data.branch&&s>=(a.data.offset||0)+1494&&s<(a.data.offset||0)+3198;
 function way(r,from,to,detail){
  const {a}=r,rr=rand(from*1381+350);
  for(let s=from;s<to;s+=6){
@@ -245,6 +245,24 @@ function retainingWall(r,s,t,q,o,h,tH,detail){
  }
 }
 
+// Repeated through trusses above the Han. Keep the catenary envelope
+// clear and tie each segment to the sampled curve instead of a straight chord.
+function hanTruss(r,s,t){
+ const steel=0x5e838a,edge=0x395965;
+ for(const side of [-1,1]){
+    const x=side*3.42,o=side<0?1:0;
+    const p=(d,h)=>r.pos(d,x,h,o);
+    r.slab(s,t,x,-.87,.62,1.66,edge,M.metal,o);
+    r.slab(s,t,x,8.72,.53,.52,steel,M.galvanized,o);
+    r.box(s,x,4.28,.31,8.92,.35,steel,M.metal,o);
+    const high=Math.floor(s/6)%2;
+    r.b.beam(p(s,high?8.57:.14),p(t,high?.14:8.57),.36,steel,M.metal,.29);
+    if(s%24===0)r.box(s,x,1.36,.23,.16,.29,0xffe998,M.accentLamp,o)
+ }
+ r.box(s,0,8.58,11.6,.41,.39,steel,M.metal,.5);
+ r.b.beam(r.pos(s,3.38,8.83),r.pos(t,-3.38,8.83,1),.17,edge,M.metal);
+ r.b.beam(r.pos(t,3.38,8.83),r.pos(s,-3.38,8.83,1),.17,edge,M.metal)
+}
 function outside(r,from,to,detail){
  const {b,a}=r;
  for(let s=from;s<to;s+=6){
@@ -256,11 +274,12 @@ function outside(r,from,to,detail){
          r.box(s,-2.61,3.32,.157,6.66,.157,zinc,M.metal);
          r.box(s,-1.21,6.11,3.12,.1,.121,zinc,M.metal)
       }
-      if(s<1800||s>=2820)r.slab(s,t,0,-1.22,5,1.52,concrete,M.concrete);
+      if(s<(a.data.offset||0)+1800||s>=(a.data.offset||0)+2820)r.slab(s,t,0,-1.22,5,1.52,concrete,M.concrete);
       continue
    }
    const above=a.bridge(s),span=above?riverSpan(a.data,s,90):null;
    const jamsil=above&&span?.name==='잠실철교';
+   if(above&&span?.name==='한강철교')hanTruss(r,s,t);
    const canal=span?.name==='도림천 고가';
    const ramp=a.road?.approach(s+3);
    if(ramp)bridgeRamp(b,a,s,t);
@@ -292,7 +311,7 @@ function outside(r,from,to,detail){
    for(const q of [-1,1]){
      const o=q<0?1:0;
      if(a.data.line===1){
-        const east=a.data.outbound?a.data.mirror-t:s;
+        const east=(a.data.outbound?a.data.mirror-t:s)-(a.data.offset||0);
         if(q===(a.data.outbound?-1:1)&&(east>=3216&&east<3432||east>=1320&&east<1494))continue
      }
      // Pre-cast shoulder, steel trough cover, and cable risers.
@@ -392,8 +411,8 @@ function outside(r,from,to,detail){
    }
    // Keep a clear sightline to the suspended station board. The entrance
    // truss carries the contact wires through this last short span.
-   const east=a.data.outbound?a.data.mirror-s:s;
-   const turnout=a.data.line===1&&(east>=3216&&east<3432||east>=1320&&east<1494);
+   const east=(a.data.outbound?a.data.mirror-s:s)-(a.data.offset||0);
+   const turnout=a.data.line===1&&!a.data.branch&&(east>=3216&&east<3432||east>=1320&&east<1494);
    if(!turnout&&s%36===12&&env<0&&a.depth(s)<-13&&a.station(s+10)<0&&a.station(s-5)<0)gantry(r,s,detail);
    if(a.data.line!==1&&(a.data.outside?env<0&&s%486===42:[42,576,1344,1860,2244].includes(s)))signal(r,s+1,a.depth(s)>-120);
  }
@@ -608,10 +627,10 @@ export function* prepareSection(path,tiles,start,detail){
  // Both directions share the entire stacked bridge, including its approach
  // ramps. Build it once per section in eastbound coordinates, then remap
  // vertex distances for the active route's lights and visibility tests.
- const {outbound,mirror}=path.data;
+ const {outbound,mirror,offset=0,branch}=path.data;
  function build(fn){
-    const lo=Math.max(start,mirror-3198),hi=Math.min(to,mirror-1494);
-    if(!outbound||lo>=hi){fn(r,start,to,detail);return}
+    const lo=Math.max(start,mirror-offset-3198),hi=Math.min(to,mirror-offset-1494);
+    if(!outbound||branch||lo>=hi){fn(r,start,to,detail);return}
     if(start<lo)fn(r,start,lo,detail);
     const shared=new Strip(b,outbound,tiles),first=b.n;
     shared.reverse=true;
@@ -621,12 +640,14 @@ export function* prepareSection(path,tiles,start,detail){
  }
  build(way);yield;
  if(path.data.line===1){
-    if(outbound){
-       const shared=new Strip(b,outbound,tiles),first=b.n;
-       shared.reverse=true;
-       junction(shared,mirror-to,mirror-start,detail);
-       for(let i=first;i<b.n;i++)b.f[i*8+5]=mirror-b.f[i*8+5]
-    }else junction(r,start,to,detail);
+    // Junction geometry uses the original Oryu-dong datum even when
+    // the service begins farther west or on the Gyeongbu approach.
+    const base=outbound||path,first=b.n;
+    const shared=new Strip(b,{frame:d=>base.frame(d+offset),at:d=>base.at(d+offset),data:base.data},tiles);
+    shared.reverse=!!outbound;
+    shared.guro='green'+path.data.stations.findIndex(st=>st.id===141);
+    junction(shared,(outbound?mirror-to:start)-offset,(outbound?mirror-start:to)-offset,detail);
+    if(outbound)for(let i=first;i<b.n;i++)b.f[i*8+5]=mirror-b.f[i*8+5]
     yield
  }
  build(outside);yield;

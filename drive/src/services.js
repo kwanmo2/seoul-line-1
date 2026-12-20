@@ -3,8 +3,8 @@
 export const routeLabel=r=>r.label||'내선순환';
 export const labelEn=r=>r.en||'Inner Circle';
 export const codeOf=stop=>stop.code||String(stop.id);
-export const transferColors={'2':'#00a562','1':'#21428b','3':'#e87b22','4':'#4aafde','5':'#9556ba','6':'#a36032','7':'#768512','8':'#e73876','9':'#aa8852','신림':'#769cd2','수인분당':'#e6a70e','신분당':'#cf3345','경의중앙':'#67bdb4','공항':'#0090d2','우이신설':'#b0bf3f'};
-export const transferName=code=>/^\d+$/.test(code)?code+'호선':code==='공항'?'공항철도':
+export const transferColors={'서해':'#80b550','2':'#00a562','1':'#21428b','3':'#e87b22','4':'#4aafde','5':'#9556ba','6':'#a36032','7':'#768512','8':'#e73876','9':'#aa8852','신림':'#769cd2','수인분당':'#e6a70e','신분당':'#cf3345','경의중앙':'#67bdb4','공항':'#0090d2','우이신설':'#b0bf3f'};
+export const transferName=code=>code==='서해'?'서해선':code==='경의중앙'?'경의중앙선':/^\d+$/.test(code)?code+'호선':code==='공항'?'공항철도':
     code==='본선'?'2호선 본선':code.endsWith('선')?code:code+'선';
 export const connections=(st,service)=>(st.transfer||({216:'8',218:'9'}[st.id])||'').split('·').filter(Boolean)
    .map(code=>code==='성수지선'&&service.cars===4||code==='신정지선'&&service.cars===6?'본선':code);
@@ -13,20 +13,20 @@ export const doorSide=stop=>stop.side||1;
 export const carCount=r=>r.cars||10;
 export const windowStart=(stops,index,last=stops.length-1,first=0)=>Math.max(0,Math.min(last-4,Math.max(first,index-2)));
 export const doorText=stop=>doorSide(stop)===1?'오른쪽':'왼쪽';
-export const routeName=r=>r.line===1?'1호선 · '+r.label:r.cars===10?'본선 · '+r.label:r.cars?r.label+' · '+r.stations.at(-1).name+'행':'잠실철교 · 단거리';
+export const routeName=r=>r.extended?'1호선 · '+r.stations[0].name+' → '+r.stations.at(-1).name:r.line===1?'1호선 · '+r.label:r.cars===10?'본선 · '+r.label:r.cars?r.label+' · '+r.stations.at(-1).name+'행':'잠실철교 · 단거리';
 // The guide links only to existing route keys and registered departure
 // points. Invalid or stale bookmarks always fall back to the short run.
 export function guideDeparture(routes,hash){
- const match=/^#([a-z]+)\/(\d{3,4})$/.exec(hash);
+ const match=/^#([a-z]+)\/([Pp]?\d{3,4})$/.exec(hash);
  if(!match)return null;
  const service=routes.find(r=>r.key===match[1]);
  if(!service)return null;
- const first=service.stations.slice(0,-1).find(o=>o.id===Number(match[2]));
+ const first=service.stations.slice(0,-1).find(o=>o.id===Number(match[2])||codeOf(o)===match[2].toUpperCase());
  return first?{service,first}:null
 }
 export function departureFor(routes,current,station){
  // Prefer this service, but offer the return leg at a branch terminus.
- const order=[current,...routes.filter(r=>current.express&&r.express),...routes.filter(r=>r.cars&&r.cars===current.cars),...routes.slice(1)];
+ const order=[current,...routes.filter(r=>r.key&&r.key===current.reverseKey),...routes.filter(r=>current.express&&r.express),...routes.filter(r=>r.cars&&r.cars===current.cars),...routes.slice(1)];
  for(const route of order){
     const index=route.stations.findIndex(o=>o.id===station.id);
     if(index>=0&&index<route.stations.length-1)return [routes.indexOf(route),index]
