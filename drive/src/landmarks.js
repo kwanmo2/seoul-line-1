@@ -1,7 +1,7 @@
 // Small meshes over selected mapped building footprints. The local frame
 // is the projected centre and long-edge bearing of the OSM outline, in
 // metres. Heights and silhouettes are simplified for a cab at river level.
-import {M,tint} from './mesh.js';
+import {Builder,M,tint} from './mesh.js';
 import {vadd,len,up} from './path.js';
 
 function site(b,[x,y,angle],base=8.03){
@@ -217,18 +217,161 @@ function skyDome(b,[x,y,height]){
           j===2?0x497189:j<4?0xa9b5bf:0xe1e4e7,j===2?M.glass:M.metal);
        if(i%2===0)b.beam(point(a,i),point(z,i),.46,0x889cae,M.metal)
     }
+    if(i%2===0){
+       b.beam(point([24,1.005],i),point([24,1.005],i+2),.49,0x8ae4ff,M.accentLamp);
+       b.beam(point([14,1.005],i),point([14,1.005],i+2),.42,0xffe5a4,M.accentLamp);
+       b.beam(point([0,1.055],i),point([24,1],i),1.46,0xe4e5e8,M.concrete)
+    }
     b.tri(point(ring.at(-1),i),point(ring.at(-1),i+1),[x,height+8.6,-y],0xb4cad6,M.metal)
  }
 }
+// The centres and bearings follow the projected Korean OSM extract.
+// For over-track stations the concourse starts above the contact wires.
+export const precincts=[
+ ['bucheonMall','부천역',27119,-7717,2.478,110,62,34,0x954a36,'station'],
+ ['techno','테크노마트',17499,-5633,1.649,137,76,55,0x286794,'electronics'],
+ ['dcube','디큐브시티',17485,-5858,.239,121,86,31,0x30586a,'curve'],
+ ['times','타임스퀘어',15911,-6092,2.787,269,123,33,0x734d44,'arcade'],
+ ['lotte','롯데백화점',15695,-5855,.015,182,41,37,0x913849,'station'],
+ ['market','노량진수산시장',13372,-4478,2.864,278,67,27,0x076990,'market'],
+ ['ipark','아이파크몰',10495,-4882,.267,279,148,46,0xb83e39,'station'],
+ ['mario','마리오아울렛',19230,-2993,3.003,106,31,60,0xb64737,'outlet'],
+ ['mario3','마리오아울렛',19355,-3025,3.003,72,59,75,0xb64737,'outlet'],
+ ['hyundai','현대아울렛',19073,-2785,1.663,109,64,91,0x1e665f,'outlet']
+];
+const ash=0xd6d6d1,slate=0x45566a;
+function precinct(b,[key,,x,y,angle,w,d,h,color,style]){
+ const frame=site(b,[x,y,angle]),{box,at}=frame;
+ const over=style==='station',market=style==='market',base=over?14:0;
+ const glass=market?0x467e99:style==='outlet'?0x526578:0x52748a;
+ const floors=Math.round((h-base)/4.3);
+ glazed(b,frame,rect(w,d),base,h,floors,glass);
+ for(const sign of [-1,1]){
+    const z=sign*(d/2+.42);
+    box(0,z,h-4,w+1,1,8,ash);
+    box(0,z*1.01,h-7.8,w+1,1,.32,0xffdd91,M.accentLamp);
+    const n=Math.ceil(w/(market?8:13));
+    for(let i=0;i<=n;i++){
+       const a=(i/n-.5)*w;
+       const opaque=!market&&i%4===1;
+       box(a,z,(base+h-7)/2,opaque?6.6:1.3,1.19,h-base-7,opaque?color:ash);
+       if(market||i%3===0)box(a,z+sign*.76,(base+h-7)/2,.21,.32,h-base-7,0xb9ebff,M.accentLamp)
+    }
+    for(let j=1;j<floors-1;j++)box(0,z,base+j*4.3,w,.86,market?1.83:.72,market?ash:slate);
+    box(0,z+sign*2,base+4,w+3,5,.66,slate);
+    box(0,z+sign*4.4,base+3.85,w+3,.3,.18,0xffe8bb,M.accentLamp);
+    if(over)for(let a=-w/2+6;a<w/2;a+=22)box(a,z,base/2,2.2,2.2,base,ash);
+    for(let j=0;j<6;j++)box(sign*(w*.5+.16),0,h-j*1.2,d*.012,d+1,.63,j===4?color:ash)
+ }
+ for(let i=-w*.34;i<w*.4;i+=14)box(i,0,h+1,8,d*.26,2,slate);
+ if(market){
+    for(let i=-8;i<=8;i++){
+       const a=i*15;
+       for(const side of [-1,1]){
+          b.beam(at(a,0,h+6),at(a+side*7.52,0,h+.2),d*.89,side<0?0xe0eaed:0x668c98,M.metal,1);
+          box(a+side*7.4,0,h+.5,.51,d*.93,.65,ash)
+       }
+    }
+ }else if(style==='arcade'||style==='curve'||key==='ipark'){
+    const radius=Math.min(36,d*.33),cx=w*.2;
+    const ring=Array.from({length:28},(_,i)=>[cx+radius*Math.cos(i*Math.PI/14),radius*Math.sin(i*Math.PI/14)]);
+    glazed(b,frame,ring,h,h+9,2,0x85adc7);
+    for(const [u,v] of ring)b.beam(at(u,v,h+9.13),at(cx,0,h+12),.6,ash);
+    for(let i=0;i<28;i++)b.tri(at(...ring[i],h+9),at(...ring[(i+1)%28],h+9),at(cx,0,h+12),0x83a0aa,M.glass)
+ }
+}
+function hubTowers(b){
+ const frame=site(b,[17481,-5847,.206]),{box,at}=frame;
+ const ring=Array.from({length:32},(_,i)=>[33*Math.cos(i*Math.PI/16),28*Math.sin(i*Math.PI/16)]);
+ glazed(b,frame,ring,31,188,40,0x6089a0);
+ for(const [x,y] of ring){
+    const h=196+x*.19;
+    b.beam(at(x,y,31),at(x,y,h),.75,0xbad2db,M.metal);
+    b.beam(at(x,y,187),at(x,y,h),1.1,0x88efff,M.accentLamp)
+ }
+ box(0,0,190,31,25,5,slate);
+ const west=site(b,[17458,-5700,.084]);
+ glazed(b,west,rect(43,34),0,180,40,0x457088);
+ for(const s of [-1,1]){
+    west.box(s*21,0,91,2.3,36,182,ash);
+    west.box(0,s*17,178,44,1.4,4,0xb5f1ff,M.accentLamp)
+ }
+}
+export function districtSigns(b,tiles){
+ for(const [key,,x,y,angle,w,d,h] of precincts){
+    const {at,u}=site(b,[x,y,angle]);
+    const width=Math.min(44,w*.55);
+    for(const side of [-1,1]){
+       b.card(at(0,side*(d/2+1.3),h-3.9),width,6.8,u.map(a=>-a*side),up,0xffffff,M.display,tiles[key])
+    }
+ }
+}
+
+
+// Parked high-speed set on the straight siding south of the main platforms.
+function yongsan(b){
+ const {at,box}=site(b,[10683.8,-4887.6,.264],8.64);
+ const white=0xe3ebef,blue=0x224582;
+ for(let j=0;j<10;j++){
+    const x=-66-20*j;
+    const cab=j===0||j===9,dir=j===0?1:-1;
+    const mid=cab?x-dir*3:x,len=cab?13.7:19.7;
+    box(mid,0,2.22,len,3.02,3.16,white);
+    box(mid,0,1.03,len,3.07,.64,blue);
+    box(mid,0,3.8,len-.3,2.78,.24,0x748a99);
+    for(const k of [-1,1]){
+       box(mid,k*1.52,2.73,len,.05,1.08,0x27405b);
+       box(mid,k*1.53,2.04,len,.06,.16,0x3a96c9);
+       for(let a=-len/2+1;a<len/2;a+=1.76)box(mid+a,k*1.56,2.73,.11,.06,1.09,blue);
+       box(x+k*6.2,0,.46,3.74,2.81,.88,0x343e4b)
+    }
+    if(cab)for(let i=0;i<9;i++){
+       const h=3.26-2.24*i/8;
+       box(x+dir*(4.2+.66*i),0,.68+h/2,.74,3-.016*i*i,h,i<4?blue:white);
+       if(i>1&&i<6)box(x+dir*(4.2+.66*i),0,.72+h,.69,2.42,.11,0x142b3e)
+    }
+ }
+ // Island canopy and lighting beside the set.
+ for(let s=-330;s<0;s+=15){
+    box(s,5.7,1,15,6,2,ash);
+    box(s,5.7,4,.45,.45,6,slate);
+    box(s,5.7,7,15,5.8,.47,0x758798);
+    box(s,3.6,6.71,14,.3,.09,0xffebb8,M.accentLamp)
+ }
+}
+export function ferry(){
+ const b=new Builder();
+ const {box,segment}=site(b,[0,0,0],0);
+ box(0,0,.3,43,10,2.1,0x26395b);
+ box(0,0,1.24,43.2,10.2,.5,0xd6594b);
+ for(let i=0;i<3;i++){
+    const w=38-i*8,x=-2*i;
+    box(x,0,2.78+i*2.62,w,8-i,2.56,0xe8e5de);
+    for(const sign of [-1,1]){
+       for(let j=1;j<w-1;j+=2.3)box(x+j-w/2,sign*(4.03-i*.5),2.97+i*2.62,1.83,.1,1.29,0x395469);
+       box(x,sign*(4.17-i*.5),3.87+i*2.62,w,.2,.16,0xffd790,M.accentLamp)
+    }
+    box(x,0,4+i*2.62,w+2,9-i,.28,0xfffaf2)
+ }
+ box(0,0,11,.23,.23,4,slate);
+ for(const sign of [-1,1])segment([-20,4*sign,9],[0,0,13],.13,0xf4dfbe);
+ return b
+}
+
 export function* skyline(b,geo){
- if(geo.dome){skyDome(b,geo.dome);yield}
+ if(geo.dome){
+    skyDome(b,geo.dome);yield;
+    for(const block of precincts){precinct(b,block);yield}
+    hubTowers(b);yield;
+    yongsan(b);yield
+ }
  const m=geo.sites;
  if(!m?.[270596342])return;
- assembly(b,m[270596342]);yield;
+ if(!geo.dome)assembly(b,m[270596342]);yield;
  parc(b,m[874639189],322,69);parc(b,m[874639190],256,53);yield;
  financial(b,m[621752526],[[17,-29],[17,15],[3,30],[-16,30],[-15,-26]],185,32,10,0x849eb5);
  financial(b,m[621752527],[[21,-6],[21,28],[1,28],[-19,11],[-19,-32],[-9,-32]],176,29,9,0x7794b0);
  financial(b,m[621752528],[[30,-20],[27,18],[-34,17],[-34,2],[-12,-20]],283,56,17,0x88a3b6);
  financial(b,m[500362301],[[25,-35],[25,36],[-24,36],[-27,-31],[-23,-35]],199,38,4,0x717e8c);
- gold(b,m[64989671]);riverArch(b)
+ gold(b,m[64989671]);if(!geo.dome)riverArch(b)
 }

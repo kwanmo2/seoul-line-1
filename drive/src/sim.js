@@ -31,6 +31,7 @@ export class Run {
    this.startIndex=index;this.idx=index+1;this.stopsMade=[];
    this.shortTrip=short;this.finishIndex=endOfTrip(this.route,index,short);
    this.ride=new Ride();this.skippedWait=0;
+   this.surprise=null;this.bag=[];this.nextSurprise=12+Math.random()*13;
    this.s=current.s;this.time=stamp(current.departure);this.startTime=this.time;
    this.v=this.accel=this.motor=this.brake=this.request=this.notch=0;
    this.clockCarry=0;this.aSmooth=0;this.elapsed=0;this.timer=0;this.auto=false;
@@ -184,8 +185,43 @@ export class Run {
    const was=this.auto?this.notch:this.request;
    this.command(dir<0&&was>0?0:dir>0&&was<0?0:clamp(was+dir,-7,4));
  }
+ // Arcade overlays never feed station interlocks, platform doors or boarding.
+ setFun(on){
+   this.fun=on;this.surprise=null;this.nextSurprise=12+Math.random()*13
+ }
+ surpriseNow(kind){
+   if(!this.fun||this.paused||this.route.line!==1||this.state!=='run'||this.v<.5||this.left<45)return false;
+   if(kind==='door'&&this.surprise?.kind==='door'){
+      const e=this.surprise;
+      e.closing=!e.closing;e.age=0;
+      return true
+   }
+   this.surprise={kind,age:0,open:0,closing:false};
+   this.nextSurprise=38+Math.random()*25;
+   this.events('fun-'+kind);
+   return true
+ }
+ updateFun(dt){
+   if(!this.fun||this.route.line!==1)return;
+   if(this.state!=='run'||this.v<.5||this.left<30){this.surprise=null;return}
+   const e=this.surprise;
+   if(!e){
+      if(this.v>5&&this.left>Math.max(190,this.v*9)&&this.s-this.here.s>120&&(this.nextSurprise-=dt)<=0){
+         if(!this.bag.length)this.bag=['door','dino','slip'];
+         this.surpriseNow(this.bag.splice(Math.floor(Math.random()*this.bag.length),1)[0])
+      }
+      return
+   }
+   e.age+=dt;
+   if(e.kind==='door'){
+      if(e.age>7)e.closing=true;
+      e.open=clamp(e.open+dt*(e.closing?-1:1)/1.25);
+      if(e.closing&&!e.open)this.surprise=null
+   }else if(e.age>(e.kind==='dino'?6:5))this.surprise=null
+ }
  door(){
    if(this.paused||this.complete)return;
+   if(this.state==='run'&&this.surpriseNow('door'))return;
    if(this.state==='missed'){this.recover();return}
    if(this.state==='aligned'){this.moveDoors(true);return}
    if(this.state==='dwell'&&this.timer>=this.minimumDwell&&!this.auto){this.moveDoors(false);return}
@@ -222,6 +258,7 @@ export class Run {
    while(this.clockCarry>=tps){
      this.clockCarry-=tps;
      this.integrate(tps);
+     this.updateFun(tps/this.rate);
      if(this.complete)break;
    }
  }

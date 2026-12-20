@@ -123,6 +123,8 @@ ranks={'motorway':2,'trunk':2,'primary':2,'secondary':1,'tertiary':1,'residentia
 reserved=line.buffer(11).union(LineString(points[480:685]).buffer(29))
 banks=river.buffer(8)
 yardLimit=line.buffer(240).difference(han.buffer(15))
+landmarks={181525932,181526305,469022408,1041227527,635031851,606419988,313260160,384018492,384018499,492705276,492722395,492723094,492727626,64989671,621752526,621752527,621752528,500362301,874639189,874639190}
+geo['landmarks']={}
 for k,(t,c) in w.items():
  if len(c)<2:continue
  a=shape(k);dist=a.distance(line)
@@ -154,6 +156,7 @@ for k,(t,c) in w.items():
  # Hyundai Hometown 2, inside OSM residential way 565082140.
  if 252227181<=int(k)<=252227191:
   geo.setdefault('hometown',{})[t['name']]=len(geo['buildings'])
+ if int(k) in landmarks:geo['landmarks'][k]=len(geo['buildings'])
  if k=='468404266':geo['hospitalIndex']=len(geo['buildings'])
  geo['buildings'].append([typ,floors,height,flat(orient(p).exterior)[:-2],8.1,round(dist)])
 # Omit street fragments crossing the rail reserve at grade.

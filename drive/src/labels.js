@@ -10,6 +10,7 @@ export function type(ctx,txt,x,y,h,color='#fff',align='center',w=999,weight=700,
 }
 const circle=(ctx,x,y,r,col)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()};
 const block=(ctx,x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
+import {precincts} from './landmarks.js';
 import {transferColors,transferName,connections,routeLabel,labelEn,portalsOf,codeOf,carCount,doorSide} from './services.js';
 
 // Original neighbourhood posters on the existing atlas. Their illustrations
@@ -388,12 +389,19 @@ export function signAtlas(route){
        b(0,88,600,8,'#efbc68');
        t('개봉 현대홈타운',300,44,69,'#fff','center',552)
     });
-    for(let n=201;n<=211;n++)sign('block'+n,144,174,'#d9d9d5',(t,b)=>{
-       b(30,11,84,5,'#b26960');
-       t('HYUNDAI',72,42,25,'#26635a','center',129,900);
-       t('현대홈타운',72,73,23,'#26635a');
-       t(String(n),72,125,63,'#253c53')
+    for(let n=201;n<=211;n++)sign('block'+n,144,198,'#eeeeec',(t,b)=>{
+       b(20,10,104,19,'#956961');
+       t('HYUNDAI',72,19,16,'#fff','center',100,800);
+       for(const y of [29,87,143])b(2,y,140,2,'#887c7c');
+       t('現 代',72,56,42,'#484754','center',120,800,'serif');
+       t('홈타운',72,115,36,'#484754','center',126);
+       t(String(n),72,172,45,'#444351')
     });
+    for(const [key,label,,,,,,,color] of precincts){
+       sign(key,320,52,'#'+color.toString(16).padStart(6,'0'),(t,b)=>{
+          b(8,45,304,2,'#fff0c7');t(label,160,23,36,'#fff','center',298)
+       })
+    }
     sign('pharmacy',364,70,'#176a64',(t,b)=>{
        b(22,27,42,14,'#fff');b(36,13,14,42,'#fff');
        t('약  국',210,34,54,'#fff','center',220)

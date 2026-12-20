@@ -222,6 +222,9 @@ body{--scene-one:url('drive/art/train.jpg');--scene-west:url('drive/art/bridge.j
 #loading[data-scene="one"]{--opening:var(--scene-one)}
 .lineOneShots,#boarding .examples{margin-bottom:1em}
 @media(min-width:761px){.examples.lineOneShots{display:grid;grid-template-columns:repeat(3,1fr)}.examples.lineOneShots button{aspect-ratio:2.26}}
+.lineOneShots [data-scenic=dcube]{--still:url('drive/art/dcube.jpg')}
+.lineOneShots [data-scenic=gold]{--still:url('drive/art/gold.jpg')}
+.lineOneShots [data-scenic=ipark]{--still:url('drive/art/ipark.jpg')}
 .lineOneShots [data-scenic=han]{--still:url('drive/art/han.jpg')}
 .lineOneShots [data-scenic=train]{--still:var(--scene-one)}
 .lineOneShots [data-scenic=hometown]{--still:url('drive/art/hometown.jpg')}

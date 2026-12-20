@@ -8,7 +8,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  const keys={
    KeyW:'power',ArrowUp:'power',KeyS:'brake',ArrowDown:'brake',Space:'neutral',KeyE:'emergency',
    KeyA:'auto',KeyD:'door',KeyX:'exterior',KeyV:'view',KeyT:'rate',KeyR:'wiper',KeyB:'drops',
-   KeyK:'horn',KeyJ:'music',KeyN:'chart',KeyL:'routes',KeyC:'straight',KeyQ:'side',KeyG:'framing',KeyH:'hud',KeyM:'audio',KeyF:'full',Escape:'pause',KeyP:'pause'
+   KeyI:'dino',KeyU:'slip',KeyK:'horn',KeyJ:'music',KeyN:'chart',KeyL:'routes',KeyC:'straight',KeyQ:'side',KeyG:'framing',KeyH:'hud',KeyM:'audio',KeyF:'full',Escape:'pause',KeyP:'pause'
  };
  let holdTimer=null,held=null,activeKey=null;
  const high=()=>document.fullscreenElement;
@@ -107,6 +107,9 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
      case 'neutral':sim.command(0);break;
      case 'emergency':sim.command(-8);break;
      case 'door':sim.door();break;
+     case 'dino':case 'slip':
+       if(!sim.surpriseNow(name))ui.toast('1호선 주행 중 돌발 이벤트를 켜 주세요');
+       break;
      case 'auto':sim.setAuto();break;
      case 'hud':ui.hide();break;
      case 'rate':
@@ -129,7 +132,8 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
        straighten();previous=null;opt.looking=false;opt.view=opt.view>=3?0:(opt.view+1)%3;ui.camera();break;
      case 'side':sideView(opt.view!==3,false);break;
      case 'doorCamera':
-       if(!sim.auto&&sim.waiting&&opt.doorMonitor)sideView(true,true);
+       if(sim.surprise)sideView(true,sim.surprise.kind==='door');
+       else if(!sim.auto&&sim.waiting&&opt.doorMonitor)sideView(true,true);
        break;
      case 'framing':windshield((opt.framing+1)%3);break;
      case 'straight':
@@ -181,7 +185,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
     else if(btn.dataset.scenic){
        const metres=btn.dataset.reverse==='true'&&btn.dataset.west?btn.dataset.west:start;
        begin(+metres,false,+btn.dataset.service);
-       if(['hometown','hospital'].includes(btn.dataset.scenic))inspect(btn.dataset.scenic);
+       if(['hometown','hospital','dcube','gold','ipark'].includes(btn.dataset.scenic))inspect(btn.dataset.scenic);
        else{opt.view=4;opt.scenic=btn.dataset.scenic}
        ui.camera();
        if(sim.announced)sound.event('announce',sim)
@@ -219,6 +223,7 @@ export function controls(sim,opt,sound,ui,wipe,refresh,switchRoute){
  });
  for(const [el,set] of Object.entries({
    fleet:input=>sim.early=input.value==='early',
+   fun:input=>sim.setFun(input.checked),
    exercise:input=>{sim.exercise=input.value;sim.incident(input.value)},
    assist:input=>sim.assist=input.checked,
    dwell:input=>sim.realDwell=input.checked,

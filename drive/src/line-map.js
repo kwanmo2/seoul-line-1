@@ -1,4 +1,4 @@
-import {sights} from './sights.js';
+import {mapSites} from './sights.js';
 import {alignment} from './path.js';
 import {onDismiss} from './ui.js';
 import {stationFinder,mapCalls} from './stop-search.js';
@@ -378,10 +378,10 @@ export function liveMap(sim,opt,sound,services,roads,refresh,plan,west){
        large.dataset.exits=String(n)
     }
     // Reserve space after stations but before the general place names.
-    if(route.line===1)for(const site of sights){
+    if(route.line===1)for(const site of mapSites){
        const [u,v]=screen(mapPoint(axis,site.center[0],-site.center[2]));
        if(u<5||v<5||u>w-5||v>h-5)continue;
-       const label=small?(site.key==='hometown'?'현대홈타운':'우리아이들병원'):site.name;
+       const label=small&&!site.eye?(site.key==='hometown'?'현대홈타운':'우리아이들병원'):site.name;
        c.font='700 '+(small?10:13)+'px RailKR, sans-serif';
        const tw=c.measureText(label).width+8,th=small?15:20;
        if(!overlaps(u-4,v-4,8,8)){

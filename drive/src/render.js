@@ -3,6 +3,8 @@ import {equipment,wayside} from './wayside.js';
 import {expressCars} from './junction.js';
 import {nearbySight} from './sights.js';
 import {streetLife} from './forecourt.js';
+import {dinosaur,slipPose} from './surprises.js';
+import {districtSigns,ferry} from './landmarks.js';
 import {homeSigns} from './hometown.js';
 import {commuter,leaves,tailShift,hospital,hospitalSite} from './commuter.js';
 import {mat4,vec3,vec4} from 'gl-matrix';
@@ -183,7 +185,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
  let active=null,drivePath=path,variant=0;
  function lineOneMeshes(){
     if(route.line!==1)return null;
-    const meshes={...equipment(g),
+    const signs=new Builder();districtSigns(signs,tiles);
+    const meshes={...equipment(g),signs:signs.upload(g),ferry:ferry().upload(g),dino:dinosaur().upload(g),leg:dinosaur(true).upload(g),
        express:commuter(tiles,true,false,false,false,true).upload(g),
        trailer:commuter(tiles,false,false,false,false,true).upload(g),
        desk:korailDesk(tiles).upload(g),homes:homeSigns(data.west,tiles).upload(g),lead:commuter(tiles,true).upload(g),back:commuter(tiles,true,true).upload(g),
@@ -400,10 +403,10 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        if(!inset||insetQuality!==q||inset.fb.w!==w){
           free(inset);inset=buffers(w,h,q,true);insetQuality=q;lastStop=null
        }
-       const moving=sim.open!==lastOpen||sim.state==='aligned'||sim.route.line===1&&sim.state==='dwell'&&sim.timer<exchangeDuration;
+       const moving=!!sim.surprise||sim.open!==lastOpen||sim.state==='aligned'||sim.route.line===1&&sim.state==='dwell'&&sim.timer<exchangeDuration;
        const endpoint=sim.open!==lastOpen&&(sim.open===0||sim.open===1);
        if(lastStop!==sim.target||endpoint||now-lastFrame>=(moving?30:125)){
-          renderView(sim,q,inset,{...opt,view:3,looking:true,yaw:0,pitch:0,zoom:1});
+          renderView(sim,q,inset,{...opt,view:3,looking:sim.surprise?.kind!=='slip',yaw:0,pitch:0,zoom:1});
           lastFrame=now;lastStop=sim.target;lastOpen=sim.open
        }
     }
@@ -420,6 +423,8 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
  }
  function renderView(sim,quality,targets,opt){
     const {fb,blur1,blur2,ao,reflection,platformMirror,screenMirror,output}=targets;
+    const event=sim.surprise;
+    const opening=event?.kind==='door'?smooth(0,1,event.open):sim.open;
     const throughDoor=opt.view===3;
     const cabin=throughDoor&&!opt.looking;
     const viewing=doorSide(sim.target);
@@ -456,7 +461,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     const speedSway=opt.shake?smooth(0.,17.,v):0;
     const sway=sin(s*.148)*.54+sin(s*.05021)*.57+sin(s*1.65)*.062;
     const yaw=(cabin?180:throughDoor?90*viewing:0)+opt.yaw+speedSway*.087*sway;
-    const pitch=(openView?-2.21:cameraMode===2?-12.02:cabin?-6.5:throughDoor?-7.08:-4.85+tilt)+opt.pitch+speedSway*(sin(s*.386)*.042+sin(s*1.149)*.017)+sim.aSmooth*.126;
+    const pitch=(openView?-2.21:cameraMode===2?-12.02:cabin?(event?.kind==='slip'?-18:-6.5):throughDoor?-7.08:-4.85+tilt)+opt.pitch+speedSway*(sin(s*.386)*.042+sin(s*1.149)*.017)+sim.aSmooth*.126;
     const lineAngle=drivePath.pose(s+8).f,curve=vec3.dot(lineAngle,current.r);
     const roll=speedSway*(-curve*.272+.00136*sway);
     const half=(cabin?Math.max(.48,Math.min(1.05,.989/aspect)):throughDoor?Math.max(.474,Math.min(.89,.904/aspect)):portrait?.64:Math.max(.435,Math.min(.544,(cameraMode===0?.847:.811)/aspect)))*opt.zoom*lens;
@@ -471,8 +476,11 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
           target=k.point(viewing*1.46,2.08,-doorOffset-.36)
        }else if(focused&&site.key==='hometown'){
           const slide=32*Math.sin((east-1465)*.0026);
-          eye=[20380-slide,150,5377-slide*.62];
-          target=[20496,45,5281]
+          eye=[20401-slide,94,5330-slide*.62];
+          target=[20467,52,5256]
+       }else if(focused&&site.eye){
+          eye=[...site.eye];eye[0]+=36*sin(site.ahead*.003);
+          target=[site.roof[0],site.roof[1]*.54,site.roof[2]]
        }else if(focused){
           const {center,right,front}=hospitalSite;
           eye=vadd(vadd(vadd(center,front,83),up,28),right,26*Math.sin((east-3490)*.0022));
@@ -518,7 +526,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
     // Driver eye adapts gradually to the portal. The near lighting retains headlight detail.
     const hour=stock?(sim.period||19):13;
     const uniforms={evening:hour===19?1:0,night:hour===22?1:0,mist:opt.mist?1:0,eye,VP,projectOrigin:[0,0,0],portalClip:clip,portalLevel:threshold?.p[1]||0,
-        carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+stopIndex],doorLamp:sim.open*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
+        carriage:k.point(0,1.155).slice(0,3),lineOne:stock?1:0,saloonMessage:tiles['carNext'+stopIndex],doorLamp:opening*viewing,gripSway:opt.shake?-sim.ride.bag*.56:0,along:k.f,across:k.r,lightVP:sunMap,clockSec:ts,inside,aperture,sun:SUN,sky:0,surfaces:1,labels:2,park:3,
         shadows:4,shadowEnable:solar?1:0,platformEdge:edge,snow:opt.snow?1:0,wet:opt.rain?1:0,doors:0,
         lightExp:1+.76*smooth(3,46,depth)-.38*station*inside,
         mirror:14,viewport:[fb.w,fb.h],waterMode:river?1:0,waves:8,quality,
@@ -526,9 +534,28 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
         gateLeft:tiles.pushL,gateRight:tiles.pushR,tilesMirror:9,glassMirror:13,
         platformReflections:0,trainReflection:0,nearPlatform:0,areaDepth:15,areaVP:ID};
     const actors=[];
+    if(stock&&event?.kind==='dino'&&!output){
+       const t=event.age,phase=t*6.28;
+       const at=drivePath.pose(s+Math.max(17,56-t*6));
+       const x=(t-3)*12;
+       const root=basis(at.r,at.u,at.f.map(n=>-n),at.point(x,.05+.27*Math.abs(sin(phase))));
+       mat4.scale(root,root,[1.47,1.47,1.47]);
+       actors.push([stock.dino,2,root,at.p[3]]);
+       for(const side of [-1,1]){
+          const hip=mat4.translate(mat4.create(),root,[0,2.7,side*1.22]);
+          mat4.rotateZ(hip,hip,side*.55*sin(phase));
+          actors.push([stock.leg,2,hip,at.p[3]])
+       }
+    }
     if(stock&&!output)wayside(sim,drivePath,stock,(model,frame,p,at)=>{
        actors.push([model,2,basis(frame.r,frame.u,frame.f,p),at])
     });
+    if(stock&&route.extended&&east>8400){
+       const drift=210*sin(elapsed*.018);
+       const hull=basis([.36,0,.933],up,[-.933,0,.36],[11887+.36*drift,3.38+.08*sin(elapsed*1.6),4443+.933*drift]);
+       actors.push([stock.ferry,2,hull,-600])
+    }
+    if(stock)actors.push([stock.signs,2,ID,-600]);
     if(stock&&Math.abs(east-1465)<1460)
        actors.push([stock.homes,2,ID,route.outbound?route.mirror-origin-1465:origin+1465]);
     if(stock&&Math.abs(east-3500)<1460){
@@ -556,11 +583,11 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
           const f=unit(sub(nose,end)),r=unit(cross(up,f)),u=cross(f,r);
           const tail=j===carCount(route)-1;
           const t=tail?basis(r.map(x=>-x),u,f.map(x=>-x),end):basis(r,u,f,nose);
-          if(sim.open>0){
+          if(opening>0){
              actors.push([tail?stock.openTail:j?stock.openCoach:stock.openLead,2,t,nose[3]]);
              const openingSide=tail?viewing:-viewing;
              for(const side of [-1,1])for(const half of [-1,1]){
-                const slide=side===openingSide?half*.758*sim.open:0;
+                const slide=side===openingSide?half*.758*opening:0;
                 const leaf=mat4.translate(mat4.create(),t,[0,0,-slide-(tail?tailShift:0)]);
                 actors.push([stock['leaf'+side+','+half],2,leaf,nose[3]])
              }
@@ -587,7 +614,7 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
        for(const edge of [-1,1]){
           const rx=m.f.map(u=>-u*edge),rz=m.r.map(u=>u*edge);
           for(const x of firstCarDoors){
-             const slide=edge===viewing?.758*sim.open:0;
+             const slide=edge===viewing?.758*opening:0;
              for(let j=0;j<2;j++){
                 const shift=(j?-1:1)*edge*slide-x;
                 actors.push([room.leaves[j],4,basis(rx,m.u,rz,m.point(edge*leafPlane,1.155,shift)),m.p[3]+shift])
@@ -691,6 +718,13 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
              const {kind,body,scale,present}=rider(identity,bay,sim.period);
              if(!present)return;
              const move=walkAt(seconds,bay,boarding);
+             // Animate the passenger already standing by the first door.
+             const slip=event?.kind==='slip'&&onTrain&&!boarding&&bay===0?slipPose(event.age):null;
+             if(slip){
+                move.along=-slip.along;
+                move.height+=slip.lift;
+                move.step=slip.step
+             }
              const nearTrain=move.across<1.79;
              if(nearTrain&&!showInside)return;
              const edge=doorSide(station),d=station.s-offset;
@@ -704,12 +738,13 @@ export function createRenderer(canvas,route,data,opt,scenicRoute,monitor,markSig
                 p=p.map((v,i)=>interior[i]+(v-interior[i])*blend)
              }
              const t=basis(frame.r,frame.u,frame.f.map(v=>-v),p);
+             if(slip)mat4.rotateX(t,t,slip.angle);
              const dir=boarding?-edge:edge;
              mat4.rotateY(t,t,(dir<0?Math.PI:0)+move.turn*dir);
              mat4.scale(t,t,[scale,scale,scale]);
              const lod=Math.abs(at-s)<12&&quality>0?2:0;
              const sway=nearTrain?[sim.ride.lean*.7,sim.ride.bag]:null;
-             actors.push([cast[kind][lod],3,t,at,body,0,sway,[move.step,move.lift]])
+             actors.push([cast[kind][lod],3,t,at,body,0,sway,[move.step,move.lift],slip?.bend])
           }
           if(sim.idx>sim.startIndex+1&&s-here.s<32)
              passenger(here,sim.stops[sim.idx-2],false,exchangeDuration,false);

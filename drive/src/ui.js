@@ -133,7 +133,7 @@ export function interfaceFor(sim,opt,sound,routes){
     put('consist',n+'회 정차  ·  '+carCount(r)+'량  ·  '+(r.train||2392)+' 열차');
     const scenic=routes.find(o=>o.key===(r.outbound?'west':'one'));
     for(const btn of document.querySelectorAll('[data-scenic]')){
-       btn.dataset.service=btn.dataset.scenic==='han'?routes.findIndex(o=>o.key===(r.outbound?'bucheon':'east')):routes.indexOf(scenic);
+       btn.dataset.service=btn.dataset.scenic==='han'||btn.hasAttribute('data-long')?routes.findIndex(o=>o.key===(r.outbound?'bucheon':'east')):routes.indexOf(scenic);
        btn.dataset.reverse=String(!!scenic.outbound)
     }
     $('reverseTrip').hidden=r.line!==1;
@@ -209,7 +209,8 @@ export function interfaceFor(sim,opt,sound,routes){
       const title=s.tripped?'ATS 비상':s.warning?'과속':{red:'정지',yellow:'주의',green:'진행'}[lamp];
       put('aspect',(s.route.express?'급행 · ':'')+title+(mark?' '+Math.ceil(mark-s.s)+' m':''))
    }
-   const key=[service(),idx,state,auto,s.assist,s.rate,control,s.assisting,s.limit,s.zone,sound.enabled,opt.view,!!document.fullscreenElement,!!s.overspeed,s.timer>=s.minimumDwell].join('/');
+   const playDoor=s.fun&&s.route.line===1&&state==='run'&&s.v>=.5&&s.left>=45;
+   const key=[playDoor,s.surprise?.kind,s.surprise?.closing,service(),idx,state,auto,s.assist,s.rate,control,s.assisting,s.limit,s.zone,sound.enabled,opt.view,!!document.fullscreenElement,!!s.overspeed,s.timer>=s.minimumDwell].join('/');
    if(key!==previous){
      previous=key;
      $('hud').classList.toggle('side-view',opt.view===3);
@@ -243,9 +244,9 @@ export function interfaceFor(sim,opt,sound,routes){
      glyph($('autoGlyph'),auto?'auto':'play');pressed($('auto'),auto);
      put('autoTxt',auto?'자동 운전 중':'자동 운전');
      put('powerTxt',state==='ready'?'출발':'가속');
-     const validDoor=state==='missed'||state==='aligned'||state==='dwell'&&!auto&&s.timer>=s.minimumDwell;
+     const validDoor=playDoor||state==='missed'||state==='aligned'||state==='dwell'&&!auto&&s.timer>=s.minimumDwell;
      $('doorBtn').classList.toggle('ready',validDoor);
-     put('doorText',state==='aligned'?'문 열기':state==='dwell'?'문 닫기':state==='missed'?'복구':'출입문');
+     put('doorText',playDoor?s.surprise?.kind==='door'&&!s.surprise.closing?'문 닫기':'문 열기':state==='aligned'?'문 열기':state==='dwell'?'문 닫기':state==='missed'?'복구':'출입문');
      for(let button of document.querySelectorAll('.driving button'))button.disabled=hold||state==='missed';
      $('speedBox').classList.toggle('excess',s.overspeed)
    }
@@ -368,7 +369,7 @@ export function interfaceFor(sim,opt,sound,routes){
     $('resume').innerHTML=icon(done?'restart':'play')+(done?'다시 운전하기':'운행 계속');
     $('replayGuide').lastElementChild.textContent=s.waiting||s.state==='missed'?'다음 출발 때 첫 운전 가이드 보기':'첫 운전 가이드 다시 보기';
     tab(done?'result':'trip');
-    $('assist').checked=s.assist;$('dwell').checked=s.realDwell;$('drops').checked=opt.rain;$('snow').checked=opt.snow;
+    $('fun').checked=s.fun;$('assist').checked=s.assist;$('dwell').checked=s.realDwell;$('drops').checked=opt.rain;$('snow').checked=opt.snow;
     $('doorMonitor').checked=opt.doorMonitor;
     $('autoLook').checked=opt.autoLook;$('minimap').checked=opt.minimap;
     $('framing').value=opt.framing;

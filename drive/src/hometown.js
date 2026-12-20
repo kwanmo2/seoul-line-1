@@ -88,7 +88,7 @@ export function* hometown(b,trim,geo,plant){
  const homes=towers(geo);
  grounds(b,geo,plant,homes.find(t=>t.name==='202'));
  yield;
- const ivory=0xe2dfd6,slate=0x50697c,rose=0xc4837e,cream=0xf4efe5;
+ const ivory=0xeeeeec,slate=0x686a74,rose=0xae7970,mauve=0xb9aeb5,cream=0xf6f6f3;
  for(const {name,point,right,front,floors,height:h,width:w,depth:d} of homes){
     const box=(x,y,z,w,h,d,c,m=M.concrete,mesh=b)=>
        mesh.box(point(x,y,z),w,h,d,c,m,right,up,front);
@@ -96,22 +96,35 @@ export function* hometown(b,trim,geo,plant){
     box(0,h/2,0,w,h,d,ivory);
     box(0,2.05,0,w+.28,4.1,d+.29,slate);
     box(0,h+.27,0,w+.82,.64,d+.76,cream);
-    box(0,h+.63,0,w-.46,.15,d-.47,0x688884);
+    box(0,h+.63,0,w-.46,.15,d-.47,0x969595);
     for(const side of [-1,1]){
-       box(0,h+.77,side*(d/2+.41),w,.135,.17,0x92f5d8,M.accentLamp);
-       box(side*(w/2+.13),h+.77,0,.14,.135,d+.89,0xb4efe3,M.accentLamp)
+       box(0,h+.77,side*(d/2+.41),w,.135,.17,0xffedce,M.accentLamp);
+       box(side*(w/2+.13),h+.77,0,.14,.135,d+.89,0xffedce,M.accentLamp)
     }
     for(const side of [-1,1]){
        const dir=right.map(v=>v*side);
        const z=side*d/2;
-       // Rose stair cores, recessed balcony glazing and precast floor bands.
+       // Upper-storey repaint and stairwell windows from the 211 reference.
+       const band=level*3,cap=h-level*2;
        for(let j=0;j<n;j++){
           const x=pitch*(j+.5-n/2),riser=j%2===0;
           const depth=riser?.79:.43;
-          box(x,h/2,z+side*depth/2,pitch-.18,h,depth,riser?rose:ivory);
+          const face=z+side*(depth+.034);
+          box(x,h/2,z+side*depth/2,pitch-.18,h,depth,ivory);
           const u=(+name-185)*128+4*j+(side<0?48:0);
-          b.card(point(x,h/2,z+side*(depth+.034)),pitch-.54,h,
-             dir,up,riser?0xead5cc:cream,M.flat,[u,0,u+3,floors]);
+          const pane=(bottom,top,color)=>b.card(point(x,(bottom+top)/2,face),pitch-.54,top-bottom,
+             dir,up,color,M.flat,[u,bottom/level,u+3,top/level]);
+          if(riser){
+             pane(0,cap-2*band,ivory);
+             pane(cap-2*band,cap-band,mauve);
+             pane(cap-band,cap,rose);
+             pane(cap,h,ivory);
+             box(x,h/2,face+side*.14,1.65,h,.31,cream);
+             for(let i=0;i<floors;i++){
+                b.card(point(x,(i+.54)*level,face+side*.33),1.24,level*.69,dir,up,0x516375,M.glass);
+                box(x,(i+.54)*level,face+side*.36,.057,level*.69,.06,slate,M.metal,trim)
+             }
+          }else pane(0,h,cream);
           if(riser&&side<0){
              box(x,h+1.79,-d*.21,4.46,2.73,4.54,ivory);
              box(x,h+3.19,-d*.21,4.81,.23,4.9,slate);
@@ -122,7 +135,7 @@ export function* hometown(b,trim,geo,plant){
           }
           for(let i=1;i<floors;i++){
              const y=i*level;
-             box(x,y,z+side*(depth+.09),pitch-.14,.21,.34,cream,M.paint,trim);
+             box(x,y,z+side*(depth+.09),pitch-.14,.17,.34,riser&&y<cap&&y>cap-2*band?y>=cap-band?rose:mauve:cream,M.paint,trim);
              trim.card(point(x,y+.89,z+side*(depth+.2)),pitch-.48,.083,dir,up,slate,M.metal)
           }
        }
@@ -135,13 +148,22 @@ export function* hometown(b,trim,geo,plant){
           for(const x of [-.92,0,.92])box(x,1.73,z+1.91,.12,2.81,.11,cream)
        }
        const edge=side*(w/2+.09);
-       box(edge,h*.5,0,.22,h,d-.5,0xd9d9d5);
+       box(edge,h*.5,0,.22,h,d,ivory);
+       const stripe=side*(d*.397);
+       box(edge,cap-band/2,stripe,.32,band,d*.205,rose);
+       box(edge,cap-1.5*band,stripe,.32,band,d*.205,mauve);
+       box(edge,(cap-2*band)/2,stripe,.32,cap-2*band,d*.205,0xdadade);
+       for(let i=1;i<floors;i++)
+          box(edge,i*level,0,.335,.045,d,0xb5b3b2,M.concrete,trim);
+       for(let i=-9;i<=9;i++)box(edge,h*.27,i*d/20,.29,h*.54,.037,0xcececd,M.concrete,trim);
        for(const a of [-1,1]){
-          box(edge,h*.5,a*(d/2-.9),.4,h,1.41,rose);
-          box(edge,h*.36,a*(d/2-1.9),.41,h*.72,.35,slate)
+          const ridge=point(edge,h+1.82,0),eave=point(edge,h+.56,a*d/2);
+          b.beam(ridge,eave,.34,slate,M.metal,.2);
+          b.tri(ridge,eave,point(edge,h+.43,0),ivory,M.concrete)
        }
-       box(edge,h*.24,0,.28,h*.38,d-4.1,0xb9c2c6);
-       box(edge,h*.95,0,.4,1.07,d,rose);
+       b.beam(point(-w/2,h+1.82,0),point(w/2,h+1.82,0),.19,slate,M.metal);
+       const corner=(x,z)=>point(x,h+(z? .56:1.82),z);
+       b.quad(corner(-side*w/2,0),corner(-side*w/2,z),corner(side*w/2,z),corner(side*w/2,0),0xb9b8b4,M.metal);
        box(0,h-.28,z+side*.54,w+.34,.63,1.04,cream)
     }
     yield
@@ -154,7 +176,7 @@ export function homeSigns(geo,tiles){
  forecourt(b,true,tiles);
  for(const {name,height:h,point,right,front,width:w,depth:d} of towers(geo)){
     for(const sign of [-1,1]){
-       b.card(point(sign*(w/2+.265),h*.76,0),d-3.6,12,
+       b.card(point(sign*(w/2+.32),h*.807,-sign*d*.065),d*.65,Math.min(14,h*.22),
           front.map(v=>-v*sign),up,0xffffff,M.sign,tiles['block'+name])
     }
     if(name==='202'||name==='210'){

@@ -40,9 +40,16 @@ export function doorCamera(sim,opt){
     return null
  }
  function frame(now){
-    if(!stop&&!sim.waiting)return null;
-    if(!opt.doorMonitor||opt.view===3||sim.auto||hud.hidden||sim.complete)return clear();
-    if(sim.waiting){
+    const event=sim.surprise;
+    const special=event&&(event.kind==='slip'||event.kind==='door');
+    if(!stop&&!sim.waiting&&!special)return null;
+    if(!special&&(!opt.doorMonitor||sim.auto)||opt.view===3||hud.hidden||sim.complete)return clear();
+    if(special){
+       if(stop!==event){stop=event;entered=now;shut=null;box=null;hud.classList.add('monitoring')}
+       const text=event.kind==='slip'?'객실 · 미끄러짐':event.closing?'주행 중 · 닫히는 중':'주행 중 · D로 닫기';
+       label.textContent=text;button.ariaLabel=text+' · 객실 확대';
+       button.classList.toggle('closing',!!event.closing)
+    }else if(sim.waiting){
        if(stop!==sim.target){
           stop=sim.target;entered=now;shut=null;box=null;hud.classList.add('monitoring')
        }
@@ -61,13 +68,13 @@ export function doorCamera(sim,opt){
     // the last closed frame, even when the next platform is on the other side.
     const tail=shut===null?0:now-shut-500;
     if(tail>=(reduced.matches?1:180))return clear();
-    button.toggleAttribute('disabled',!sim.waiting);
+    button.toggleAttribute('disabled',!sim.waiting&&!special);
     box??=place();
     if(!box){button.hidden=true;return null}
     button.hidden=false;
     const alpha=reduced.matches?1:smooth(0,190,now-entered)*(1-smooth(0,180,tail));
     button.style.opacity=String(alpha);
-    return {...box,alpha,live:sim.waiting}
+    return {...box,alpha,live:sim.waiting||!!special}
  }
  return {frame,clear}
 }

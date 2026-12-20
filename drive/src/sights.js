@@ -6,17 +6,29 @@ export const sights=[
  {key:'hospital',name:'구로 우리아이들병원',s:3490,center:hospitalSite.center,roof:[18358,68.5,5472.92],color:'#ffcb70'}
 ];
 
-// Both sites are south of the railway. Measure distance in plan from
-// the active cab, including the lateral separation at closest approach.
+// Track offsets are measured in the Oryu-dong frame, also on the branch.
+export const views=[
+ ['dcube','신도림 디큐브시티',4550,-1,[17481,197,5847],[17203,154,5715]],
+ ['times','영등포 타임스퀘어',5990,-1,[15911,53,6092],[15765,143,5792]],
+ ['market','노량진수산시장',8990,-1,[13372,41,4478],[13534,132,4192]],
+ ['gold','여의도 63빌딩',9960,-1,[12926,257,4884],[12310,170,4230]],
+ ['ipark','용산 아이파크몰',12020,1,[10543,64,4821],[10715,168,5057]],
+ ['mario','가산 마리오아울렛',540,1,[19355,83,3025],[19517,128,3295]]
+].map(([key,name,s,side,roof,eye])=>({key,name,s,side,roof,eye,center:[roof[0],8.1,roof[2]],color:'#a3dfff'}));
+export const mapSites=[...sights,...views];
 export function nearbySight(route,s,position=null){
  if(route.line!==1)return null;
  const east=(route.outbound?route.mirror-s:s)-(route.offset||0);
- for(const site of sights){
+ for(const site of mapSites){
+    if(site.eye){
+       if(site.key==='mario'?!route.branch:site.s>6300&&!route.extended)continue;
+       if(route.branch&&site.key!=='mario'&&site.s<3700)continue
+    }
     if(route.branch&&site.key==='hometown')continue;
     const ahead=(route.outbound?-1:1)*(site.s-east);
-    if(ahead>820||ahead< -170)continue;
+    if(ahead>(site.eye?650:820)||ahead< -170)continue;
     const distance=position?Math.hypot(position[0]-site.center[0],position[2]-site.center[2]):null;
-    return {...site,ahead,distance,side:route.outbound?-1:1}
+    return {...site,ahead,distance,side:(route.outbound?-1:1)*(site.side||1)}
  }
  return null
 }

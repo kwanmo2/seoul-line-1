@@ -144,7 +144,7 @@ function envelope(b,a,z,edge,n,H,count,kind,blank,color,seed,distance){
  if(!apartment&&H>15)facade(.5,step*1.35,edge,.38,1.25,.56,accent,3)
 }
 function* cityBuildings(b,trim,geo){
- const custom=new Set(Object.values(geo.hometown||{}).map(i=>geo.buildings[i]));
+ const custom=new Set([...Object.values(geo.hometown||{}),...Object.values(geo.landmarks||{})].map(i=>geo.buildings[i]));
  const rng=rand(703);
  let budget=0;
  for(const entry of geo.buildings){
@@ -628,6 +628,16 @@ function* districtGround(b,geo,plantTree,clear){
  let budget=0;
  const rnd=rand(925537);
  ridges(b,geo.terrain);yield;
+ if(geo.dome){
+    // Follow the terrain grid on the wooded hills behind Yeokgok and Onsu.
+    const [w,h,x0,y0,dx,dy,z]=geo.terrain;
+    for(let i=0;i<z.length;i++){
+       const x=x0+i%w*dx,y=y0+Math.floor(i/w)*dy;
+       if(x<22200||x>25300||Math.abs(y+6700)>1750||z[i]<34)continue;
+       if(i%8===0)yield;
+       for(let n=0;n<6;n++)plantTree(x+rnd(-24,24),y+rnd(-24,24),z[i]-3,rnd(8,15),rnd)
+    }
+ }
  for(const [data,h,col,mat] of [[geo.land,8.11,0x776f62,M.grass],[geo.water,3.35,0x778493,M.river],[geo.grass,8.155,0x617444,M.grass]]){
     for(let j=0;j<data.length;j+=6){
       if(++budget===540){budget=0;yield}

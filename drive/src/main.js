@@ -41,13 +41,14 @@ async function start(){
  delete globalThis.SEOUL_ASSETS;
  status('운전실과 선로 준비 중',.52);await frame();
  const one=lineOne();
+ data.west.sites=data.districts.areas[1].sites;
  data.districts.areas.push(data.west);
  const west=westbound(one);
  data.network.services.push(one,west,expressService(one),expressService(west),...extensions(one));
  const routes=[route,...data.network.services];
  const startAt=guideDeparture(routes,location.hash);
  const service=startAt?.service||(location.search==='?line=2'?route:one);
- const sim=new Run(service);sim.realDwell=true;
+ const sim=new Run(service);sim.realDwell=true;sim.setFun(true);
  if(startAt)sim.startAt(startAt.first.s);
  const loopTrip=service.line!==1&&service.cars===10&&sim.s===0;
  document.querySelector('#loading h1 span').textContent=service.line||2;
@@ -81,7 +82,9 @@ async function start(){
     badFrames=rateAccumulator=frameCount=0
  });
  sim.events=(name)=>{
-    sound.event(name,sim);
+    if(name.startsWith('fun-')){
+       ui.toast({'fun-door':'돌발 문 열림  ·  D로 닫기','fun-slip':'앗, 미끄러졌어요!  ·  객실 확인','fun-dino':'선로 옆에 공룡이 나타났어요!'}[name],3000)
+    }else sound.event(name,sim);
     if(name==='ats')ui.toast('ATS 비상제동 · 정지 후 다시 출발하세요');
     if(name==='warning')ui.toast('제한속도 초과 · 감속하세요');
     if(name==='reopen')ui.toast('출입문 장애물 감지 · 다시 엽니다');

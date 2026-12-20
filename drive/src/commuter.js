@@ -183,6 +183,13 @@ export function hospital(tiles){
     box(x,.91,7,3.2,.62,1.2,0x304d37,M.grass)
  }
  box(2,3.37,6.47,10.1,.37,3.76,0x56758d);
+ box(2,3.27,8.38,10.14,.17,.12,0xffedb8,M.accentLamp);
+ for(const x of [-2.5,6.5])box(x,1.65,7.94,.21,3.3,.21,frame);
+ for(const side of [-1,1]){
+    box(side*16.84,15.3,0,1.24,9.5,5.1,0x214a5c);
+    for(const [h,d] of [[3.96,1.25],[1.25,3.96]])
+       box(side*17.51,15.3,0,.14,h,d,0x8affc7,M.accentLamp)
+ }
  for(const x of [-2.55,6.55])box(x,1.63,7.85,.22,3.26,.22,stone);
  return b
 }
